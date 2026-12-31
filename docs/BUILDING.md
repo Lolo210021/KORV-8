@@ -38,11 +38,16 @@ Artifacts (under `build/KORV-8_artefacts/Release/`):
 
 ```bash
 # AU (Logic Pro, GarageBand, ...)
+# Always remove the previous version first: copying over an existing
+# signed bundle can leave a mix of old/new signed files, which macOS
+# rejects at load time (SIGKILL "Code Signature Invalid").
+rm -rf ~/Library/Audio/Plug-Ins/Components/KORV-8.component
 cp -R build/KORV-8_artefacts/Release/AU/KORV-8.component \
       ~/Library/Audio/Plug-Ins/Components/
 killall -9 AudioComponentRegistrar 2>/dev/null || true
 
 # VST3 (Cubase, Reaper, ...)
+rm -rf ~/Library/Audio/Plug-Ins/VST3/KORV-8.vst3
 cp -R build/KORV-8_artefacts/Release/VST3/KORV-8.vst3 \
       ~/Library/Audio/Plug-Ins/VST3/
 ```

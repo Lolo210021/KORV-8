@@ -78,8 +78,15 @@ void Korv8AudioProcessor::setStateInformation (const void* data, int sizeInBytes
         return;
 
     // ---- State migration pipeline ----------------------------------------
-    // When the state format evolves, add upgrade steps here, e.g.:
-    //     if (version < 2) { ...upgrade a version-1 tree to version 2... }
+    // Version 1 -> 2 (Phase 2, part 1): new parameters (filterType,
+    // filterDrive, subLevel, noiseLevel, noiseColor, glideTime) appear as
+    // optional PARAM children. A version-1 tree simply has no such children;
+    // APVTS keeps the current (default) values for missing parameters, so
+    // no data transformation is required.
+    if (version < 2)
+        DBG ("KORV-8: migrating state version " << version << " to version 2");
+    // Future migrations go here, e.g.:
+    //     if (version < 3) { ...upgrade a version-2 tree to version 3... }
     // ----------------------------------------------------------------------
 
     if (version > Korv::currentStateVersion)

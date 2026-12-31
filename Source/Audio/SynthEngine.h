@@ -9,9 +9,13 @@ namespace Korv
     Polyphonic synthesis engine.
 
     Phase 1 scope: one analog-style oscillator per voice (PolyBLEP
-    saw/square, triangle, sine), one ADSR, one resonant low-pass filter.
-    Phase 2+ will extend Voice with the FM, wavetable, sub/noise sources,
-    unison and the modulation matrix without changing this interface.
+    saw/square, band-limited triangle, sine), one ADSR, one resonant
+    low-pass filter.
+    Phase 2 (part 1) adds: LP12/LP24/HP/BP filter modes with drive,
+    sub oscillator, white/pink noise, portamento (glide).
+    Phase 2 (part 2) will add unison, mono/legato, filter envelope and
+    key tracking; Phase 3 will add the FM, wavetable and modulation
+    matrix without changing this interface.
 
     Real-time contract (spec section 15):
       - all voices are allocated at construction time;
@@ -55,6 +59,7 @@ private:
     juce::uint32 noteCounter = 0;        // monotonically increasing, for voice ageing
     float pitchBendSemitones = 0.0f;     // -2..+2 semitones
     float pitchFactor = 1.0f;
+    float lastNoteFrequency = 0.0f;      // portamento source pitch (0 = none)
     bool sustainPedalDown = false;
     float modWheelValue = 0.0f;          // stored for the Phase 3 modulation matrix
 

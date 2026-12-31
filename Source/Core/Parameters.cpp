@@ -45,6 +45,33 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         ParameterID { ParamIDs::volume, 1 }, "Volume",
         NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.8f));
 
+    // ---- State version 2 (Phase 2, part 1) ----------------------------------
+
+    params.push_back (std::make_unique<AudioParameterChoice> (
+        ParameterID { ParamIDs::filterType, 2 }, "Filter Type",
+        StringArray { "LP 12 dB", "LP 24 dB", "HP 12 dB", "BP 12 dB" }, 0));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::filterDrive, 2 }, "Filter Drive",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::subLevel, 2 }, "Sub Level",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::noiseLevel, 2 }, "Noise Level",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterChoice> (
+        ParameterID { ParamIDs::noiseColor, 2 }, "Noise Color",
+        StringArray { "White", "Pink" }, 0));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::glideTime, 2 }, "Glide",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f, 0.5f), 0.0f,
+        AudioParameterFloatAttributes().withLabel ("s")));
+
     return { params.begin(), params.end() };
 }
 

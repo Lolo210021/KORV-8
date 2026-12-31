@@ -8,22 +8,22 @@ dub, industrial and experimental electronic music: a hybrid synthesizer
 a hardware-inspired step sequencer with parameter locks, a modulation matrix,
 a professional effects architecture, and a complete preset/project system.
 
-**Current status: Phase 1 (Core Audio Foundation) complete.** See
-[docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
+**Current status: Phase 2 part 1 (Analog synthesis depth) complete.**
+See [docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
 and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
 
-## Implemented in Phase 1
+## Implemented so far
 
-- Plugin processor with APVTS parameter architecture (stable, versioned IDs).
-- Versioned state serialization (plain XML, migration pipeline in place).
-- Real-time-safe polyphonic engine: 16 voices, PolyBLEP saw/square,
-  triangle, sine, ADSR, resonant TPT low-pass filter, pitch bend,
-  sustain pedal, sample-accurate MIDI, voice stealing with fade-out.
-- Monochrome hardware-inspired UI: top bar, 7-page navigation, SYNTH page
-  with live controls and voice-count feedback. Other pages are explicitly
-  labeled placeholders for their roadmap phase.
-- Automated test suite (31 checks): parameters, state round-trip,
-  state robustness, audio rendering, polyphony, sample rates.
+- **Phase 1 — core foundation**: plugin processor, APVTS parameter
+  architecture (stable versioned IDs), versioned XML state with migration
+  pipeline, RT-safe 16-voice engine, monochrome UI shell with page
+  navigation, automated tests, AU/VST3/Standalone builds.
+- **Phase 2.1 — analog depth**: band-limited triangle, multimode filter
+  (LP12/LP24/HP/BP) with drive, sub oscillator, white/pink noise,
+  portamento. State format v2 with v1→v2 migration.
+- Automated test suite (43 checks): parameters, state round-trip and
+  migration, state robustness, audio rendering, polyphony, sample rates,
+  oscillator frequency accuracy, filter stability.
 - AU validated with `auval` (validation succeeded), VST3 bundle verified,
   Standalone smoke-tested. All bundles ad-hoc signed for Apple Silicon.
 

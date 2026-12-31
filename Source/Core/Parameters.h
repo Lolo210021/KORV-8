@@ -21,12 +21,25 @@ namespace ParamIDs
     inline const juce::String sustain   { "sustain"   };
     inline const juce::String release   { "release"   };
     inline const juce::String volume    { "volume"    };
+
+    // Added in state version 2 (Phase 2, part 1)
+    inline const juce::String filterType { "filterType" };
+    inline const juce::String filterDrive{ "filterDrive" };
+    inline const juce::String subLevel   { "subLevel"   };
+    inline const juce::String noiseLevel { "noiseLevel" };
+    inline const juce::String noiseColor { "noiseColor" };
+    inline const juce::String glideTime  { "glideTime"  };
 }
 
 /** Version of the serialized plugin state written by getStateInformation().
     Bump this whenever the state format changes, and add a migration step in
-    Korv8AudioProcessor::setStateInformation(). */
-constexpr int currentStateVersion = 1;
+    Korv8AudioProcessor::setStateInformation().
+
+    v1: initial 8 parameters.
+    v2: adds filterType, filterDrive, subLevel, noiseLevel, noiseColor,
+        glideTime. v1 states load unchanged: missing parameters keep their
+        default values (no data transformation required). */
+constexpr int currentStateVersion = 2;
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 

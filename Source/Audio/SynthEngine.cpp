@@ -54,7 +54,13 @@ public:
           decay      (*p.getRawParameterValue (ParamIDs::decay)),
           sustain    (*p.getRawParameterValue (ParamIDs::sustain)),
           release    (*p.getRawParameterValue (ParamIDs::release)),
-          volume     (*p.getRawParameterValue (ParamIDs::volume))
+          volume     (*p.getRawParameterValue (ParamIDs::volume)),
+          filterType (*p.getRawParameterValue (ParamIDs::filterType)),
+          filterDrive(*p.getRawParameterValue (ParamIDs::filterDrive)),
+          subLevel   (*p.getRawParameterValue (ParamIDs::subLevel)),
+          noiseLevel (*p.getRawParameterValue (ParamIDs::noiseLevel)),
+          noiseColor (*p.getRawParameterValue (ParamIDs::noiseColor)),
+          glideTime  (*p.getRawParameterValue (ParamIDs::glideTime))
     {
     }
 
@@ -65,24 +71,39 @@ public:
         // All DSP preparation happens here, never in the audio callback.
         juce::dsp::ProcessSpec spec { sr, 1, 1 };
         filter.prepare (spec);
-        filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
+        filter2.prepare (spec);
         filter.reset();
+        filter2.reset();
 
         adsr.setSampleRate (sr);
         cutoffSmoothed.reset (sr, 0.02);  // 20 ms parameter smoothing
         volumeSmoothed.reset (sr, 0.02);
+
+        // Leaky integrator DC blocker for the band-limited triangle
+        // (~20 Hz high-pass on the integrator).
+        triangleDcCoeff = std::exp (-twoPi * 20.0 / sr);
+
+        resetNoiseState();
     }
 
-    void startNote (int midiNote, float vel, juce::uint32 startOrder_) noexcept
+    void startNote (int midiNote, float vel, juce::uint32 startOrder_,
+                    float portamentoStartHz) noexcept
     {
         currentNote   = midiNote;
         baseFrequency = midiNoteToHz (midiNote);
         velocity      = vel;
         startOrder    = startOrder_;
         phase         = 0.0;
+        subPhase      = 0.0;
+        triangleIntegrator = 0.0f;
         fadeRemaining = 0;
         sustainedByPedal = false;
         gateOpen      = true;
+
+        // Portamento: glide from the previous note's pitch when glide is
+        // active, otherwise start directly at the target pitch.
+        currentFrequency = portamentoStartHz > 0.0f ? portamentoStartHz
+                                                    : baseFrequency;
 
         adsr.setParameters (makeAdsrParams());
         adsr.noteOn();
@@ -127,9 +148,31 @@ public:
         cutoffSmoothed.setTargetValue (juce::jlimit (30.0f, 18000.0f, cutoff.load()));
         volumeSmoothed.setTargetValue (volume.load());
         filter.setResonance (juce::jlimit (0.1f, 8.0f, resonance.load()));
+        filter2.setResonance (juce::jlimit (0.1f, 8.0f, resonance.load()));
 
-        const float dt   = baseFrequency * pitchFactorPerBlock / (float) sampleRate;
-        const int   wave = (int) waveform.load();
+        const int wave = (int) waveform.load();
+        const int fType = (int) filterType.load();
+        const float drive = juce::jlimit (0.0f, 1.0f, filterDrive.load());
+        const float driveGain = 1.0f + 4.0f * drive;
+        const float driveNorm = 1.0f / std::tanh (driveGain);
+        const float subGain = juce::jlimit (0.0f, 1.0f, subLevel.load());
+        const float noiseGain = juce::jlimit (0.0f, 1.0f, noiseLevel.load());
+        const bool pinkNoise = ((int) noiseColor.load()) == 1;
+
+        // Filter mode (setType is allocation-free).
+        const bool cascadeLP = (fType == 1);
+        filter.setType (fType == 2 ? juce::dsp::StateVariableTPTFilterType::highpass
+                                   : fType == 3 ? juce::dsp::StateVariableTPTFilterType::bandpass
+                                                : juce::dsp::StateVariableTPTFilterType::lowpass);
+        if (cascadeLP)
+            filter2.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
+
+        // Portamento coefficient for this block (one-pole smoother).
+        const float glide = juce::jlimit (0.0f, 1.0f, glideTime.load());
+        const float glideCoeff = glide > 0.001f
+            ? 1.0f - std::exp (-1.0f / (glide * (float) sampleRate))
+            : 1.0f;
+        const float targetFrequency = baseFrequency * pitchFactorPerBlock;
 
         float* ch0 = output.getWritePointer (0, start);
         float* ch1 = output.getNumChannels() > 1 ? output.getWritePointer (1, start) : nullptr;
@@ -137,7 +180,10 @@ public:
         for (int i = 0; i < count; ++i)
         {
             const float env = adsr.getNextSample();
-            filter.setCutoffFrequency (cutoffSmoothed.getNextValue());
+
+            // Portamento: glide the actual oscillator frequency.
+            currentFrequency += (targetFrequency - currentFrequency) * glideCoeff;
+            const float dt = currentFrequency / (float) sampleRate;
 
             const float p = (float) phase;
             float s = 0.0f;
@@ -154,10 +200,17 @@ public:
                     s -= polyBlep (std::fmod (p + 0.5f, 1.0f), dt);
                     break;
 
-                case 2: // triangle (continuous, mild aliasing; band-limited
-                        // version scheduled for Phase 2, see DSP_NOTES.md)
-                    s = 1.0f - 4.0f * std::abs (p - 0.5f);
+                case 2: // triangle: band-limited, generated by integrating
+                        // a PolyBLEP square through a leaky integrator
+                {
+                    float sq = p < 0.5f ? 1.0f : -1.0f;
+                    sq += polyBlep (p, dt);
+                    sq -= polyBlep (std::fmod (p + 0.5f, 1.0f), dt);
+                    triangleIntegrator += sq * dt * 4.0f;
+                    triangleIntegrator *= triangleDcCoeff;
+                    s = triangleIntegrator;
                     break;
+                }
 
                 default: // sine (inherently band-limited)
                     s = std::sin (twoPi * p);
@@ -168,7 +221,34 @@ public:
             if (phase >= 1.0)
                 phase -= 1.0;
 
+            // Sub oscillator: sine one octave below, follows portamento.
+            if (subGain > 0.0f)
+            {
+                subPhase += dt * 0.5f;
+                if (subPhase >= 1.0)
+                    subPhase -= 1.0;
+                s += std::sin (twoPi * (float) subPhase) * subGain;
+            }
+
+            // Noise source (white or pink).
+            if (noiseGain > 0.0f)
+            {
+                const float white = random.nextFloat() * 2.0f - 1.0f;
+                s += (pinkNoise ? nextPinkSample (white) : white) * noiseGain;
+            }
+
+            // Pre-filter drive.
+            if (drive > 0.0f)
+                s = std::tanh (s * driveGain) * driveNorm;
+
+            // Filter (12 dB modes use filter1; LP 24 dB cascades filter2).
+            filter.setCutoffFrequency (cutoffSmoothed.getNextValue());
             s = filter.processSample (0, s);
+            if (cascadeLP)
+            {
+                filter2.setCutoffFrequency (cutoffSmoothed.getCurrentValue());
+                s = filter2.processSample (0, s);
+            }
 
             float gain = env * velocity * volumeSmoothed.getNextValue() * voiceGain;
 
@@ -206,6 +286,28 @@ private:
         return p;
     }
 
+    void resetNoiseState() noexcept
+    {
+        for (float& b : pinkState)
+            b = 0.0f;
+    }
+
+    /** Paul Kellet's refined pink noise filter (~-3 dB/oct). */
+    float nextPinkSample (float white) noexcept
+    {
+        pinkState[0] = 0.99886f * pinkState[0] + white * 0.0555179f;
+        pinkState[1] = 0.99332f * pinkState[1] + white * 0.0750759f;
+        pinkState[2] = 0.96900f * pinkState[2] + white * 0.1538520f;
+        pinkState[3] = 0.86650f * pinkState[3] + white * 0.3104856f;
+        pinkState[4] = 0.55000f * pinkState[4] + white * 0.5329522f;
+        pinkState[5] = -0.7616f * pinkState[5] - white * 0.0168980f;
+        const float pink = pinkState[0] + pinkState[1] + pinkState[2]
+                         + pinkState[3] + pinkState[4] + pinkState[5]
+                         + pinkState[6] + white * 0.5362f;
+        pinkState[6] = white * 0.115926f;
+        return pink * 0.11f;
+    }
+
     // Lock-free parameter references (owned by the APVTS, outlive the voice).
     std::atomic<float>& waveform;
     std::atomic<float>& cutoff;
@@ -215,14 +317,26 @@ private:
     std::atomic<float>& sustain;
     std::atomic<float>& release;
     std::atomic<float>& volume;
+    std::atomic<float>& filterType;
+    std::atomic<float>& filterDrive;
+    std::atomic<float>& subLevel;
+    std::atomic<float>& noiseLevel;
+    std::atomic<float>& noiseColor;
+    std::atomic<float>& glideTime;
 
     juce::ADSR adsr;
-    juce::dsp::StateVariableTPTFilter<float> filter;
+    juce::dsp::StateVariableTPTFilter<float> filter, filter2;
     juce::SmoothedValue<float> cutoffSmoothed, volumeSmoothed;
+    juce::Random random;
 
     double sampleRate = 44100.0;
     double phase = 0.0;
+    double subPhase = 0.0;
     float baseFrequency = 440.0f;
+    float currentFrequency = 440.0f;
+    float triangleIntegrator = 0.0f;
+    double triangleDcCoeff = 0.999;
+    float pinkState[7] = {};
     float velocity = 0.0f;
     int currentNote = -1;
     juce::uint32 startOrder = 0;
@@ -260,6 +374,7 @@ void SynthEngine::reset()
     sustainPedalDown = false;
     pitchBendSemitones = 0.0f;
     pitchFactor = 1.0f;
+    lastNoteFrequency = 0.0f;
 }
 
 int SynthEngine::getActiveVoiceCount() const
@@ -333,7 +448,14 @@ void SynthEngine::handleMessage (const juce::MidiMessage& m)
         if (sameNote != nullptr && sameNote != target)
             sameNote->kill();
 
-        target->startNote (note, vel, noteCounter++);
+        // Portamento source: the previous note's pitch (0 when glide is
+        // inactive or no previous note exists).
+        const float glide = parameters.getRawParameterValue (ParamIDs::glideTime)->load();
+        const float portamentoHz = (glide > 0.001f && lastNoteFrequency > 0.0f)
+                                     ? lastNoteFrequency : 0.0f;
+
+        target->startNote (note, vel, noteCounter++, portamentoHz);
+        lastNoteFrequency = midiNoteToHz (note);
     }
     else if (m.isNoteOff (true))
     {

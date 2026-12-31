@@ -37,14 +37,16 @@ private:
     Korv::UI::SectionPanel envPanel    { "Amplifier Envelope" };
     Korv::UI::SectionPanel outputPanel { "Output" };
 
-    juce::ComboBox waveformBox;
-    juce::Label waveformLabel;
+    juce::ComboBox waveformBox, filterTypeBox, noiseColorBox;
+    juce::Label waveformLabel, filterTypeLabel, noiseColorLabel;
 
-    juce::Slider cutoffSlider, resonanceSlider;
+    juce::Slider cutoffSlider, resonanceSlider, driveSlider;
+    juce::Slider subSlider, noiseSlider, glideSlider;
     juce::Slider attackSlider, decaySlider, sustainSlider, releaseSlider;
     juce::Slider volumeSlider;
 
-    juce::Label cutoffLabel, resonanceLabel;
+    juce::Label cutoffLabel, resonanceLabel, driveLabel;
+    juce::Label subLabel, noiseLabel, glideLabel;
     juce::Label attackLabel, decayLabel, sustainLabel, releaseLabel;
     juce::Label volumeLabel, voiceCountLabel;
 
@@ -54,8 +56,10 @@ private:
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ComboAttachment  = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
-    std::unique_ptr<ComboAttachment> waveformAttachment;
-    std::unique_ptr<SliderAttachment> cutoffAttachment, resonanceAttachment;
+    std::unique_ptr<ComboAttachment> waveformAttachment, filterTypeAttachment,
+                                     noiseColorAttachment;
+    std::unique_ptr<SliderAttachment> cutoffAttachment, resonanceAttachment,
+        driveAttachment, subAttachment, noiseAttachment, glideAttachment;
     std::unique_ptr<SliderAttachment> attackAttachment, decayAttachment;
     std::unique_ptr<SliderAttachment> sustainAttachment, releaseAttachment;
     std::unique_ptr<SliderAttachment> volumeAttachment;

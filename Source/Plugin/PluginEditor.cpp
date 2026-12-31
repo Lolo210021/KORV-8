@@ -12,9 +12,9 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 {
     setLookAndFeel (&korvLookAndFeel);
 
-    setSize (940, 560);
+    setSize (1040, 620);
     setResizable (true, true);
-    setResizeLimits (760, 480, 1920, 1200);
+    setResizeLimits (860, 540, 1920, 1200);
 
     // ---- Top bar ----------------------------------------------------------
     titleLabel.setText ("KORV-8", juce::dontSendNotification);
@@ -22,7 +22,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     titleLabel.setColour (juce::Label::textColourId, textPrimary);
     addAndMakeVisible (titleLabel);
 
-    statusLabel.setText ("v0.1.0  ·  PHASE 1: CORE FOUNDATION", juce::dontSendNotification);
+    statusLabel.setText ("v0.2.0  ·  PHASE 2.1: ANALOG DEPTH", juce::dontSendNotification);
     statusLabel.setFont (juce::Font (juce::FontOptions (12.0f)));
     statusLabel.setColour (juce::Label::textColourId, textSecondary);
     statusLabel.setJustificationType (juce::Justification::right);
@@ -57,8 +57,30 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
                                                             Korv::ParamIDs::waveform,
                                                             waveformBox);
 
+    styleLabel (filterTypeLabel, "FILTER TYPE");
+    filterTypeBox.addItem ("LP 12 dB", 1);
+    filterTypeBox.addItem ("LP 24 dB", 2);
+    filterTypeBox.addItem ("HP 12 dB", 3);
+    filterTypeBox.addItem ("BP 12 dB", 4);
+    synthPage.addAndMakeVisible (filterTypeBox);
+    filterTypeAttachment = std::make_unique<ComboAttachment> (processor.parameters,
+                                                              Korv::ParamIDs::filterType,
+                                                              filterTypeBox);
+
+    styleLabel (noiseColorLabel, "NOISE COLOR");
+    noiseColorBox.addItem ("WHITE", 1);
+    noiseColorBox.addItem ("PINK", 2);
+    synthPage.addAndMakeVisible (noiseColorBox);
+    noiseColorAttachment = std::make_unique<ComboAttachment> (processor.parameters,
+                                                              Korv::ParamIDs::noiseColor,
+                                                              noiseColorBox);
+
     styleKnob (cutoffSlider,    "Cutoff",    12000.0);
     styleKnob (resonanceSlider, "Resonance", 0.7);
+    styleKnob (driveSlider,     "Drive",     0.0);
+    styleKnob (subSlider,       "Sub",       0.0);
+    styleKnob (noiseSlider,     "Noise",     0.0);
+    styleKnob (glideSlider,     "Glide",     0.0);
     styleKnob (attackSlider,    "Attack",    0.01);
     styleKnob (decaySlider,     "Decay",     0.25);
     styleKnob (sustainSlider,   "Sustain",   0.75);
@@ -67,19 +89,27 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     styleLabel (cutoffLabel,    "CUTOFF");
     styleLabel (resonanceLabel, "RESONANCE");
+    styleLabel (driveLabel,     "DRIVE");
+    styleLabel (subLabel,       "SUB");
+    styleLabel (noiseLabel,     "NOISE");
+    styleLabel (glideLabel,     "GLIDE");
     styleLabel (attackLabel,    "ATTACK");
     styleLabel (decayLabel,     "DECAY");
     styleLabel (sustainLabel,   "SUSTAIN");
     styleLabel (releaseLabel,   "RELEASE");
     styleLabel (volumeLabel,    "VOLUME");
 
-    cutoffAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::cutoff,    cutoffSlider);
-    resonanceAttachment = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::resonance, resonanceSlider);
-    attackAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::attack,    attackSlider);
-    decayAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::decay,     decaySlider);
-    sustainAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::sustain,   sustainSlider);
-    releaseAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::release,   releaseSlider);
-    volumeAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::volume,    volumeSlider);
+    cutoffAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::cutoff,      cutoffSlider);
+    resonanceAttachment = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::resonance,   resonanceSlider);
+    driveAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::filterDrive, driveSlider);
+    subAttachment       = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::subLevel,    subSlider);
+    noiseAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::noiseLevel,  noiseSlider);
+    glideAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::glideTime,   glideSlider);
+    attackAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::attack,      attackSlider);
+    decayAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::decay,       decaySlider);
+    sustainAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::sustain,     sustainSlider);
+    releaseAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::release,     releaseSlider);
+    volumeAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::volume,      volumeSlider);
 
     voiceCountLabel.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
     voiceCountLabel.setColour (juce::Label::textColourId, textPrimary);
@@ -167,7 +197,7 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (border);
     g.drawLine (0.0f, 48.0f, (float) getWidth(), 48.0f);
 
-    // Pixel logo mark: 3x3 white squares forming a "K" pixel glyph.
+    // Pixel logo mark: 3x7 white squares forming a "K" pixel glyph.
     g.setColour (textPrimary);
     const int px = 3, ox = 18, oy = 15;
     const bool glyph[7][3] = {
@@ -212,11 +242,11 @@ void Korv8AudioProcessorEditor::resized()
     auto sp = synthPage.getLocalBounds();
     constexpr int gap = 10;
 
-    auto topRow = sp.removeFromTop (juce::roundToInt ((float) sp.getHeight() * 0.56f));
+    auto topRow = sp.removeFromTop (juce::roundToInt ((float) sp.getHeight() * 0.60f));
     sp.removeFromTop (gap);
     auto bottomRow = sp;
 
-    auto oscR = topRow.removeFromLeft ((topRow.getWidth() - 2 * gap) / 3);
+    auto oscR = topRow.removeFromLeft ((topRow.getWidth() - 2 * gap) * 2 / 5);
     topRow.removeFromLeft (gap);
     auto filterR = topRow.removeFromLeft ((topRow.getWidth() - gap) / 2);
     topRow.removeFromLeft (gap);
@@ -233,22 +263,42 @@ void Korv8AudioProcessorEditor::resized()
         slider.setBounds (cell.reduced (4, 2));
     };
 
-    // Oscillator panel
+    auto placeCombo = [] (juce::Rectangle<int> cell, juce::Label& label, juce::ComboBox& box)
+    {
+        label.setBounds (cell.removeFromTop (16));
+        cell.removeFromTop (2);
+        box.setBounds (cell.removeFromTop (26));
+    };
+
+    // Oscillator panel: waveform combo, then SUB / NOISE / GLIDE knobs,
+    // then the noise color combo.
     {
         auto r = oscR.reduced (14);
         r.removeFromTop (26); // caption
-        waveformLabel.setBounds (r.removeFromTop (16));
+        placeCombo (r.removeFromTop (46), waveformLabel, waveformBox);
+        r.removeFromTop (8);
+
+        auto knobs = r.removeFromTop (r.getHeight() - 52);
+        const int cellW = knobs.getWidth() / 3;
+        placeKnob (knobs.removeFromLeft (cellW), subLabel, subSlider);
+        placeKnob (knobs.removeFromLeft (cellW), noiseLabel, noiseSlider);
+        placeKnob (knobs, glideLabel, glideSlider);
+
         r.removeFromTop (4);
-        waveformBox.setBounds (r.removeFromTop (28));
+        placeCombo (r, noiseColorLabel, noiseColorBox);
     }
 
-    // Filter panel
+    // Filter panel: type combo, then CUTOFF / RESONANCE / DRIVE knobs.
     {
         auto r = filterR.reduced (14);
         r.removeFromTop (26);
-        auto cellW = r.getWidth() / 2;
+        placeCombo (r.removeFromTop (46), filterTypeLabel, filterTypeBox);
+        r.removeFromTop (8);
+
+        const int cellW = r.getWidth() / 3;
         placeKnob (r.removeFromLeft (cellW), cutoffLabel, cutoffSlider);
-        placeKnob (r, resonanceLabel, resonanceSlider);
+        placeKnob (r.removeFromLeft (cellW), resonanceLabel, resonanceSlider);
+        placeKnob (r, driveLabel, driveSlider);
     }
 
     // Output panel

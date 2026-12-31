@@ -70,7 +70,10 @@ int main()
         const juce::StringArray ids { Korv::ParamIDs::waveform, Korv::ParamIDs::cutoff,
                                       Korv::ParamIDs::resonance, Korv::ParamIDs::attack,
                                       Korv::ParamIDs::decay, Korv::ParamIDs::sustain,
-                                      Korv::ParamIDs::release, Korv::ParamIDs::volume };
+                                      Korv::ParamIDs::release, Korv::ParamIDs::volume,
+                                      Korv::ParamIDs::filterType, Korv::ParamIDs::filterDrive,
+                                      Korv::ParamIDs::subLevel, Korv::ParamIDs::noiseLevel,
+                                      Korv::ParamIDs::noiseColor, Korv::ParamIDs::glideTime };
         for (auto& id : ids)
             check (proc.parameters.getParameter (id) != nullptr,
                    "parameter exists: " + id);
@@ -130,6 +133,20 @@ int main()
                "newer-version state loads best-effort (cutoff restored)");
         check (std::abs (getParam (proc, Korv::ParamIDs::release) - 1.5f) < 1.0e-3f,
                "newer-version state loads best-effort (release restored)");
+
+        // A legacy version-1 state (before the Phase 2 parameters existed)
+        // must load with the new parameters left at their defaults.
+        Korv8AudioProcessor legacy;
+        const char* v1State =
+            "<KORV8-STATE version=\"1\"><PARAMETERS>"
+            "<PARAM id=\"cutoff\" value=\"500\"/>"
+            "</PARAMETERS></KORV8-STATE>";
+        legacy.setStateInformation (v1State, (int) std::strlen (v1State));
+        check (std::abs (getParam (legacy, Korv::ParamIDs::cutoff) - 500.0f) < 1.0f,
+               "v1 state migrates to v2 (cutoff restored)");
+        check (std::abs (getParam (legacy, Korv::ParamIDs::filterType)) < 1.0e-3f
+                   && std::abs (getParam (legacy, Korv::ParamIDs::glideTime)) < 1.0e-3f,
+               "v1 state migrates to v2 (new parameters keep defaults)");
     }
 
     // ---- 4. Audio rendering -----------------------------------------------------
@@ -201,6 +218,97 @@ int main()
 
         check (bufferIsFinite (buffer) && bufferPeak (buffer) > 0.001f,
                "renders cleanly at " + juce::String ((int) sr) + " Hz");
+    }
+
+    // ---- 7. DSP: oscillator frequency accuracy ---------------------------------
+    std::cout << "\n-- DSP: oscillator frequency accuracy\n";
+    {
+        Korv8AudioProcessor proc;
+        proc.prepareToPlay (44100.0, 512);
+
+        // Sine wave, A4 = 440 Hz, default filter (12 kHz) passes it unchanged.
+        setParamNormalized (proc, Korv::ParamIDs::waveform, 1.0f); // Sine (last choice)
+
+        juce::AudioBuffer<float> buffer (2, 512);
+        juce::MidiBuffer midi;
+        midi.addEvent (juce::MidiMessage::noteOn (1, 69, 0.8f), 0);
+
+        int crossings = 0;
+        float previous = 0.0f;
+        const int totalSamples = 44100 * 2; // 2 seconds
+        int rendered = 0;
+
+        while (rendered < totalSamples)
+        {
+            buffer.clear();
+            proc.processBlock (buffer, midi);
+            midi.clear();
+
+            for (int i = 0; i < buffer.getNumSamples() && rendered < totalSamples; ++i, ++rendered)
+            {
+                const float s = buffer.getSample (0, i);
+                // Count positive-going zero crossings after the attack transient.
+                if (rendered > 4410 && previous <= 0.0f && s > 0.0f)
+                    ++crossings;
+                previous = s;
+            }
+        }
+
+        const float measuredHz = (float) crossings / ((totalSamples - 4410) / 44100.0f);
+        check (std::abs (measuredHz - 440.0f) < 8.0f,
+               "sine oscillator frequency accurate: measured "
+               + juce::String (measuredHz, 1) + " Hz for A4 (440 Hz)");
+    }
+
+    // ---- 8. DSP: filter stability at extreme settings -------------------------------
+    std::cout << "\n-- DSP: filter stability\n";
+    {
+        Korv8AudioProcessor proc;
+        proc.prepareToPlay (44100.0, 512);
+
+        setParamNormalized (proc, Korv::ParamIDs::resonance, 1.0f);   // max resonance
+        setParamNormalized (proc, Korv::ParamIDs::cutoff, 0.2f);      // low cutoff
+        setParamNormalized (proc, Korv::ParamIDs::filterDrive, 1.0f); // max drive
+        setParamNormalized (proc, Korv::ParamIDs::filterType, 1.0f); // LP 24 dB
+
+        juce::AudioBuffer<float> buffer (2, 512);
+        juce::MidiBuffer midi;
+        midi.addEvent (juce::MidiMessage::noteOn (1, 40, 1.0f), 0);
+
+        bool finite = true;
+        float peak = 0.0f;
+        for (int block = 0; block < 100; ++block)
+        {
+            buffer.clear();
+            proc.processBlock (buffer, midi);
+            midi.clear();
+            finite = finite && bufferIsFinite (buffer);
+            peak = juce::jmax (peak, bufferPeak (buffer));
+        }
+
+        check (finite, "max resonance + drive + LP24: no NaN/Inf over 100 blocks");
+        check (peak <= 1.0f, "max resonance + drive: output bounded (peak "
+                              + juce::String (peak, 3) + ")");
+    }
+
+    // ---- 9. DSP: sub oscillator and noise sources --------------------------------------
+    std::cout << "\n-- DSP: sub oscillator and noise\n";
+    {
+        Korv8AudioProcessor proc;
+        proc.prepareToPlay (44100.0, 512);
+
+        setParamNormalized (proc, Korv::ParamIDs::subLevel, 1.0f);
+        setParamNormalized (proc, Korv::ParamIDs::noiseLevel, 1.0f);
+        setParamNormalized (proc, Korv::ParamIDs::noiseColor, 1.0f); // pink
+
+        juce::AudioBuffer<float> buffer (2, 512);
+        juce::MidiBuffer midi;
+        midi.addEvent (juce::MidiMessage::noteOn (1, 60, 0.8f), 0);
+
+        proc.processBlock (buffer, midi);
+
+        check (bufferIsFinite (buffer) && bufferPeak (buffer) > 0.001f,
+               "sub oscillator + pink noise render audible, finite output");
     }
 
     // ---- Summary --------------------------------------------------------------------
