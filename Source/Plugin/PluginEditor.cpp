@@ -9,20 +9,21 @@ using Korv::Theme::textPrimary;
 using Korv::Theme::textSecondary;
 
 Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
-    : AudioProcessorEditor (&p), processor (p)
+    : AudioProcessorEditor (&p),
+      processor (p),
+      presetListModel (p),
+      presetList ("presets", &presetListModel)
 {
-    // NOTE: setSize() is called at the END of this constructor. It triggers
-    // resized(), which lays out every child — components created after
-    // setSize() would never receive bounds (resized() only re-runs when the
-    // size actually changes).
+    setLookAndFeel (&monoLookAndFeel);
 
     // ---- Top bar -------------------------------------------------------------
-    subtitleLabel.setText ("HYBRID GROOVEBOX  ·  v0.3.0", juce::dontSendNotification);
+    subtitleLabel.setText ("HYBRID GROOVEBOX  ·  v0.4.0", juce::dontSendNotification);
     subtitleLabel.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
 
     addAndMakeVisible (statusDisplay);
+    addAndMakeVisible (topBarPresetDisplay);
 
     masterLabel.setText ("MASTER", juce::dontSendNotification);
     masterLabel.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
@@ -54,15 +55,15 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     synthPage.addAndMakeVisible (envPanel);
     synthPage.addAndMakeVisible (outputPanel);
 
-    styleLabel (waveformLabel, "WAVEFORM");
+    styleLabel (waveformLabel, "WAVEFORM", synthPage);
     createChoiceButtons (waveformButtons, { "SAW", "SQR", "TRI", "SIN" },
                          Korv::ParamIDs::waveform, synthPage);
 
-    styleLabel (filterTypeLabel, "FILTER TYPE");
+    styleLabel (filterTypeLabel, "FILTER TYPE", synthPage);
     createChoiceButtons (filterTypeButtons, { "LP12", "LP24", "HP12", "BP12" },
                          Korv::ParamIDs::filterType, synthPage);
 
-    styleLabel (noiseColorLabel, "NOISE");
+    styleLabel (noiseColorLabel, "NOISE", synthPage);
     createChoiceButtons (noiseColorButtons, { "WHITE", "PINK" },
                          Korv::ParamIDs::noiseColor, synthPage);
 
@@ -82,17 +83,17 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     styleKnob (releaseKnob,   "Release",   0.4);
     styleKnob (volumeKnob,    "Volume",    0.8);
 
-    styleLabel (subLabel,       "SUB");
-    styleLabel (noiseLabel,     "NOISE LVL");
-    styleLabel (glideLabel,     "GLIDE");
-    styleLabel (cutoffLabel,    "CUTOFF");
-    styleLabel (resonanceLabel, "RESONANCE");
-    styleLabel (driveLabel,     "DRIVE");
-    styleLabel (attackLabel,    "ATTACK");
-    styleLabel (decayLabel,     "DECAY");
-    styleLabel (sustainLabel,   "SUSTAIN");
-    styleLabel (releaseLabel,   "RELEASE");
-    styleLabel (volumeLabel,    "VOLUME");
+    styleLabel (subLabel,       "SUB",        synthPage);
+    styleLabel (noiseLabel,     "NOISE LVL",  synthPage);
+    styleLabel (glideLabel,     "GLIDE",      synthPage);
+    styleLabel (cutoffLabel,    "CUTOFF",     synthPage);
+    styleLabel (resonanceLabel, "RESONANCE",  synthPage);
+    styleLabel (driveLabel,     "DRIVE",      synthPage);
+    styleLabel (attackLabel,    "ATTACK",     synthPage);
+    styleLabel (decayLabel,     "DECAY",      synthPage);
+    styleLabel (sustainLabel,   "SUSTAIN",    synthPage);
+    styleLabel (releaseLabel,   "RELEASE",    synthPage);
+    styleLabel (volumeLabel,    "VOLUME",     synthPage);
 
     subAttachment       = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::subLevel,    subKnob);
     noiseAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::noiseLevel,  noiseKnob);
@@ -105,6 +106,47 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     sustainAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::sustain,     sustainKnob);
     releaseAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::release,     releaseKnob);
     volumeAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::volume,      volumeKnob);
+
+    // ---- PRESETS page ----------------------------------------------------------------
+    auto& presets = processor.getPresetManager();
+    presets.refresh();
+
+    addAndMakeVisible (presetsPage);
+    presetsPage.addAndMakeVisible (categoriesPanel);
+    presetsPage.addAndMakeVisible (presetsPanel);
+
+    for (const auto& cat : Korv::PresetManager::getCategories())
+    {
+        auto* b = categoryButtons.add (new PixelButton (cat.toUpperCase()));
+        b->onClick = [this, cat] { selectCategory (cat); };
+        presetsPage.addAndMakeVisible (b);
+    }
+
+    presetsPage.addAndMakeVisible (presetList);
+    presetList.setRowHeight (26);
+    presetList.setColour (juce::ListBox::backgroundColourId, Korv::Theme::panel);
+    presetList.setColour (juce::ListBox::outlineColourId, Korv::Theme::border);
+    presetListModel.onSelectionChange = [this] (int row) { loadPresetRow (row); };
+
+    prevButton.onClick = [this] { stepPreset (-1); };
+    nextButton.onClick = [this] { stepPreset (+1); };
+    saveButton.onClick = [this] { saveCurrentPreset(); };
+    deleteButton.onClick = [this] { deleteSelectedPreset(); };
+    for (auto* b : { &prevButton, &nextButton, &saveButton, &deleteButton })
+        presetsPage.addAndMakeVisible (b);
+
+    presetNameEditor.setMultiLine (false);
+    presetNameEditor.setTextToShowWhenEmpty ("Preset name...", textSecondary);
+    presetNameEditor.setFont (juce::Font (juce::FontOptions (13.0f)));
+    presetsPage.addAndMakeVisible (presetNameEditor);
+
+    styleLabel (presetNameLabel, "NEW PRESET NAME", presetsPage);
+    presetsPage.addAndMakeVisible (currentPresetDisplay);
+
+    currentCategory = presets.getCurrentCategory();
+    if (! Korv::PresetManager::getCategories().contains (currentCategory))
+        currentCategory = "Bass";
+    selectCategory (currentCategory);
 
     // ---- Placeholder for not-yet-implemented pages -----------------------------------
     addAndMakeVisible (placeholderPanel);
@@ -122,15 +164,17 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 Korv8AudioProcessorEditor::~Korv8AudioProcessorEditor()
 {
     stopTimer();
+    setLookAndFeel (nullptr);
 }
 
-void Korv8AudioProcessorEditor::styleLabel (juce::Label& l, const juce::String& text)
+void Korv8AudioProcessorEditor::styleLabel (juce::Label& l, const juce::String& text,
+                                            juce::Component& parent)
 {
     l.setText (text, juce::dontSendNotification);
     l.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
     l.setColour (juce::Label::textColourId, textSecondary);
     l.setJustificationType (juce::Justification::centred);
-    synthPage.addAndMakeVisible (l);
+    parent.addAndMakeVisible (l);
 }
 
 void Korv8AudioProcessorEditor::styleKnob (PixelKnob& k, const juce::String& name,
@@ -173,6 +217,138 @@ void Korv8AudioProcessorEditor::updateChoiceGroup (juce::OwnedArray<PixelButton>
         group[i]->setToggleState (i == index, juce::dontSendNotification);
 }
 
+//==============================================================================
+// Preset page logic
+//==============================================================================
+
+void Korv8AudioProcessorEditor::selectCategory (const juce::String& category, bool loadFirst)
+{
+    currentCategory = category;
+    presetListModel.setCategory (category);
+
+    for (int i = 0; i < categoryButtons.size(); ++i)
+    {
+        const auto& cats = Korv::PresetManager::getCategories();
+        categoryButtons[i]->setToggleState (cats[i] == category, juce::dontSendNotification);
+    }
+
+    refreshPresetList (loadFirst ? 0 : -1);
+}
+
+void Korv8AudioProcessorEditor::refreshPresetList (int selectRow)
+{
+    presetList.updateContent();
+
+    suppressPresetLoad = true;
+    if (selectRow >= 0 && selectRow < presetListModel.getNumRows())
+        presetList.selectRow (selectRow);
+    else
+        presetList.deselectAllRows();
+    suppressPresetLoad = false;
+}
+
+void Korv8AudioProcessorEditor::loadPresetRow (int row)
+{
+    if (suppressPresetLoad || row < 0)
+        return;
+
+    if (const auto* entry = processor.getPresetManager().getEntryInCategory (currentCategory, row))
+        processor.getPresetManager().loadPreset (*entry);
+}
+
+void Korv8AudioProcessorEditor::stepPreset (int direction)
+{
+    int newIndex = 0;
+    const int current = presetList.getSelectedRow() >= 0 ? presetList.getSelectedRow() : 0;
+
+    if (processor.getPresetManager().selectRelative (currentCategory, current, direction, newIndex))
+    {
+        suppressPresetLoad = true; // already loaded by selectRelative
+        presetList.selectRow (newIndex);
+        suppressPresetLoad = false;
+        presetList.scrollToEnsureRowIsOnscreen (newIndex);
+    }
+}
+
+void Korv8AudioProcessorEditor::saveCurrentPreset()
+{
+    auto& presets = processor.getPresetManager();
+
+    juce::String name = presetNameEditor.getText().trim();
+    if (name.isEmpty())
+    {
+        int userCount = 0;
+        for (const auto& e : presets.getEntries())
+            if (! e.isFactory)
+                ++userCount;
+        name = "User " + juce::String (userCount + 1);
+    }
+
+    juce::String error;
+    if (presets.saveUserPreset (name, currentCategory, error))
+    {
+        presetNameEditor.clear();
+        presetListModel.setCategory (currentCategory);
+        refreshPresetList();
+
+        // Select the freshly saved preset (without reloading: it is the
+        // current sound already).
+        for (int row = 0; row < presetListModel.getNumRows(); ++row)
+        {
+            if (auto* e = presets.getEntryInCategory (currentCategory, row))
+            {
+                if (e->name == name)
+                {
+                    suppressPresetLoad = true;
+                    presetList.selectRow (row);
+                    presetList.scrollToEnsureRowIsOnscreen (row);
+                    suppressPresetLoad = false;
+                    break;
+                }
+            }
+        }
+    }
+    else
+    {
+        showMessage ("Save failed", error);
+    }
+}
+
+void Korv8AudioProcessorEditor::deleteSelectedPreset()
+{
+    const int row = presetList.getSelectedRow();
+    if (row < 0)
+    {
+        showMessage ("Delete preset", "Select a user preset first (marked with a white square).");
+        return;
+    }
+
+    auto& presets = processor.getPresetManager();
+    const auto* entry = presets.getEntryInCategory (currentCategory, row);
+    if (entry == nullptr)
+        return;
+
+    if (entry->isFactory)
+    {
+        showMessage ("Delete preset", "Factory presets cannot be deleted.");
+        return;
+    }
+
+    juce::String error;
+    if (! presets.deleteUserPreset (*entry, error))
+        showMessage ("Delete failed", error);
+    else
+        refreshPresetList();
+}
+
+void Korv8AudioProcessorEditor::showMessage (const juce::String& title, const juce::String& message)
+{
+    juce::AlertWindow::showMessageBoxAsync (juce::AlertWindow::InfoIcon,
+                                            title, message, "OK", this);
+}
+
+//==============================================================================
+
 void Korv8AudioProcessorEditor::timerCallback()
 {
     // Host tempo / transport status (real values from the audio thread).
@@ -184,6 +360,13 @@ void Korv8AudioProcessorEditor::timerCallback()
     statusDisplay.setSubText ((bpm > 0.0 ? (playing ? "HOST SYNC · PLAYING" : "HOST SYNC · STOPPED")
                                          : "NO HOST CLOCK")
                               + juce::String ("  ·  VOICES ") + juce::String (voices) + "/16");
+
+    // Current preset name, always visible (top bar + presets page).
+    const auto& presets = processor.getPresetManager();
+    topBarPresetDisplay.setMainText (presets.getCurrentPresetName(), 2);
+    topBarPresetDisplay.setSubText (presets.getCurrentCategory().toUpperCase());
+    currentPresetDisplay.setMainText (presets.getCurrentPresetName(), 2);
+    currentPresetDisplay.setSubText (presets.getCurrentCategory().toUpperCase());
 
     // Master output meters (real measured peaks).
     meterL.setLevel (processor.getOutputPeak (0));
@@ -212,24 +395,28 @@ void Korv8AudioProcessorEditor::showPage (int index)
     currentPage = index;
 
     const bool isSynth = (index == 0);
-    synthPage.setVisible (isSynth);
-    placeholderPanel.setVisible (! isSynth);
-    placeholderDisplay.setVisible (! isSynth);
+    const bool isPresets = (index == 7);
+    const bool isPlaceholder = ! isSynth && ! isPresets;
 
-    if (! isSynth)
+    synthPage.setVisible (isSynth);
+    presetsPage.setVisible (isPresets);
+    placeholderPanel.setVisible (isPlaceholder);
+    placeholderDisplay.setVisible (isPlaceholder);
+
+    if (isPlaceholder)
     {
         static const char* pageNames[] = {
-            "", "DRUMS", "SEQUENCER", "MIXER", "FX", "MODULATION", "PERFORMANCE", "PRESETS"
+            "", "DRUMS", "SEQUENCER", "MIXER", "FX", "MODULATION", "PERFORMANCE", ""
         };
         static const char* pagePhases[] = {
             "",
-            "DRUM ENGINE · 8 TRACKS · PLANNED: PHASE 2",
-            "STEP SEQUENCER · P-LOCKS · PLANNED: PHASE 4",
-            "MIXER · 9 CHANNELS · PLANNED: PHASE 6",
-            "EFFECTS · DELAY/REVERB/DISTORTION · PLANNED: PHASE 6",
-            "MODULATION MATRIX · LFOs · PLANNED: PHASE 3/6",
-            "PERFORMANCE MACROS · SONG MODE · PLANNED: PHASE 7",
-            "PRESET LIBRARY · PLANNED: PHASE 3"
+            "DRUM ENGINE · 8 TRACKS · IN DEVELOPMENT",
+            "STEP SEQUENCER · P-LOCKS · IN DEVELOPMENT",
+            "MIXER · 9 CHANNELS · IN DEVELOPMENT",
+            "EFFECTS · DELAY/REVERB/DISTORTION · IN DEVELOPMENT",
+            "MODULATION MATRIX · LFOs · IN DEVELOPMENT",
+            "PERFORMANCE MACROS · SONG MODE · IN DEVELOPMENT",
+            ""
         };
         placeholderDisplay.setMainText (pageNames[index], 4);
         placeholderDisplay.setSubText (pagePhases[index]);
@@ -273,9 +460,10 @@ void Korv8AudioProcessorEditor::resized()
     // ---- Top bar -------------------------------------------------------------------
     auto topBar = area.removeFromTop (76);
     subtitleLabel.setBounds (22, 52, 260, 16);
-    statusDisplay.setBounds (300, 10, 320, 56);
+    statusDisplay.setBounds (290, 10, 260, 56);
+    topBarPresetDisplay.setBounds (560, 10, juce::jmax (100, getWidth() - 560 - 320), 56);
 
-    auto right = topBar.removeFromRight (360).reduced (12, 10);
+    auto right = topBar.removeFromRight (310).reduced (12, 10);
     meterR.setBounds (right.removeFromRight (14));
     right.removeFromRight (6);
     meterL.setBounds (right.removeFromRight (14));
@@ -292,102 +480,157 @@ void Korv8AudioProcessorEditor::resized()
     // ---- Content -----------------------------------------------------------------------
     auto content = area.reduced (14);
     synthPage.setBounds (content);
+    presetsPage.setBounds (content);
     placeholderPanel.setBounds (content);
     placeholderDisplay.setBounds (content.reduced (40, 120));
 
     // ---- SYNTH page layout ----------------------------------------------------------------
-    auto sp = synthPage.getLocalBounds();
-    constexpr int gap = 10;
-
-    auto topRow = sp.removeFromTop (juce::roundToInt ((float) sp.getHeight() * 0.60f));
-    sp.removeFromTop (gap);
-    auto bottomRow = sp;
-
-    auto oscR = topRow.removeFromLeft ((topRow.getWidth() - 2 * gap) * 42 / 100);
-    topRow.removeFromLeft (gap);
-    auto filterR = topRow.removeFromLeft ((topRow.getWidth() - gap) * 58 / 100);
-    topRow.removeFromLeft (gap);
-    auto outputR = topRow;
-
-    oscPanel.setBounds (oscR);
-    filterPanel.setBounds (filterR);
-    outputPanel.setBounds (outputR);
-    envPanel.setBounds (bottomRow);
-
-    auto placeKnob = [] (juce::Rectangle<int> cell, juce::Label& label, PixelKnob& knob)
     {
-        label.setBounds (cell.removeFromTop (14));
-        knob.setBounds (cell.reduced (2, 1));
-    };
+        auto sp = synthPage.getLocalBounds();
+        constexpr int gap = 10;
 
-    auto placeButtonRow = [] (juce::Rectangle<int> cell, juce::Label& label,
-                              juce::OwnedArray<PixelButton>& group, int rowHeight = 24)
-    {
-        label.setBounds (cell.removeFromTop (14));
-        cell.removeFromTop (2);
-        auto row = cell.removeFromTop (rowHeight);
-        const int w = row.getWidth() / juce::jmax (1, group.size());
-        for (auto* b : group)
-            b->setBounds (row.removeFromLeft (w).reduced (2, 0));
-    };
+        auto topRow = sp.removeFromTop (juce::roundToInt ((float) sp.getHeight() * 0.60f));
+        sp.removeFromTop (gap);
+        auto bottomRow = sp;
 
-    // Oscillator panel
-    {
-        auto r = oscR.reduced (12);
-        r.removeFromTop (24); // caption
-        placeButtonRow (r.removeFromTop (42), waveformLabel, waveformButtons);
-        r.removeFromTop (6);
-        waveformDisplay.setBounds (r.removeFromTop (72));
-        r.removeFromTop (8);
+        auto oscR = topRow.removeFromLeft ((topRow.getWidth() - 2 * gap) * 42 / 100);
+        topRow.removeFromLeft (gap);
+        auto filterR = topRow.removeFromLeft ((topRow.getWidth() - gap) * 58 / 100);
+        topRow.removeFromLeft (gap);
+        auto outputR = topRow;
 
-        auto knobs = r.removeFromTop (r.getHeight() - 46);
-        const int cellW = knobs.getWidth() / 3;
-        placeKnob (knobs.removeFromLeft (cellW), subLabel, subKnob);
-        placeKnob (knobs.removeFromLeft (cellW), noiseLabel, noiseKnob);
-        placeKnob (knobs, glideLabel, glideKnob);
+        oscPanel.setBounds (oscR);
+        filterPanel.setBounds (filterR);
+        outputPanel.setBounds (outputR);
+        envPanel.setBounds (bottomRow);
 
-        r.removeFromTop (4);
-        placeButtonRow (r, noiseColorLabel, noiseColorButtons, 22);
+        auto placeKnob = [] (juce::Rectangle<int> cell, juce::Label& label, PixelKnob& knob)
+        {
+            label.setBounds (cell.removeFromTop (14));
+            knob.setBounds (cell.reduced (2, 1));
+        };
+
+        auto placeButtonRow = [] (juce::Rectangle<int> cell, juce::Label& label,
+                                  juce::OwnedArray<PixelButton>& group, int rowHeight = 24)
+        {
+            label.setBounds (cell.removeFromTop (14));
+            cell.removeFromTop (2);
+            auto row = cell.removeFromTop (rowHeight);
+            const int w = row.getWidth() / juce::jmax (1, group.size());
+            for (auto* b : group)
+                b->setBounds (row.removeFromLeft (w).reduced (2, 0));
+        };
+
+        // Oscillator panel
+        {
+            auto r = oscR.reduced (12);
+            r.removeFromTop (24); // caption
+            placeButtonRow (r.removeFromTop (42), waveformLabel, waveformButtons);
+            r.removeFromTop (6);
+            waveformDisplay.setBounds (r.removeFromTop (72));
+            r.removeFromTop (8);
+
+            auto knobs = r.removeFromTop (r.getHeight() - 46);
+            const int cellW = knobs.getWidth() / 3;
+            placeKnob (knobs.removeFromLeft (cellW), subLabel, subKnob);
+            placeKnob (knobs.removeFromLeft (cellW), noiseLabel, noiseKnob);
+            placeKnob (knobs, glideLabel, glideKnob);
+
+            r.removeFromTop (4);
+            placeButtonRow (r, noiseColorLabel, noiseColorButtons, 22);
+        }
+
+        // Filter panel
+        {
+            auto r = filterR.reduced (12);
+            r.removeFromTop (24);
+            placeButtonRow (r.removeFromTop (42), filterTypeLabel, filterTypeButtons);
+            r.removeFromTop (10);
+
+            const int cellW = r.getWidth() / 3;
+            placeKnob (r.removeFromLeft (cellW), cutoffLabel, cutoffKnob);
+            placeKnob (r.removeFromLeft (cellW), resonanceLabel, resonanceKnob);
+            placeKnob (r, driveLabel, driveKnob);
+        }
+
+        // Output panel
+        {
+            auto r = outputR.reduced (12);
+            r.removeFromTop (24);
+            auto knobCell = r.removeFromTop (r.getHeight() - 74);
+            placeKnob (knobCell, volumeLabel, volumeKnob);
+            r.removeFromTop (6);
+            voiceDisplay.setBounds (r);
+        }
+
+        // Envelope panel: 4 knobs + envelope display
+        {
+            auto r = bottomRow.reduced (12);
+            r.removeFromTop (24);
+            auto displayR = r.removeFromRight (r.getWidth() * 32 / 100);
+            r.removeFromRight (gap);
+            envelopeDisplay.setBounds (displayR);
+
+            const int cellW = (r.getWidth() - 3 * gap) / 4;
+            placeKnob (r.removeFromLeft (cellW), attackLabel, attackKnob);
+            r.removeFromLeft (gap);
+            placeKnob (r.removeFromLeft (cellW), decayLabel, decayKnob);
+            r.removeFromLeft (gap);
+            placeKnob (r.removeFromLeft (cellW), sustainLabel, sustainKnob);
+            r.removeFromLeft (gap);
+            placeKnob (r, releaseLabel, releaseKnob);
+        }
     }
 
-    // Filter panel
+    // ---- PRESETS page layout --------------------------------------------------------------
     {
-        auto r = filterR.reduced (12);
-        r.removeFromTop (24);
-        placeButtonRow (r.removeFromTop (42), filterTypeLabel, filterTypeButtons);
-        r.removeFromTop (10);
+        auto r = presetsPage.getLocalBounds();
+        constexpr int gap = 12;
 
-        const int cellW = r.getWidth() / 3;
-        placeKnob (r.removeFromLeft (cellW), cutoffLabel, cutoffKnob);
-        placeKnob (r.removeFromLeft (cellW), resonanceLabel, resonanceKnob);
-        placeKnob (r, driveLabel, driveKnob);
-    }
-
-    // Output panel
-    {
-        auto r = outputR.reduced (12);
-        r.removeFromTop (24);
-        auto knobCell = r.removeFromTop (r.getHeight() - 74);
-        placeKnob (knobCell, volumeLabel, volumeKnob);
-        r.removeFromTop (6);
-        voiceDisplay.setBounds (r);
-    }
-
-    // Envelope panel: 4 knobs + envelope display
-    {
-        auto r = bottomRow.reduced (12);
-        r.removeFromTop (24);
-        auto displayR = r.removeFromRight (r.getWidth() * 32 / 100);
-        r.removeFromRight (gap);
-        envelopeDisplay.setBounds (displayR);
-
-        const int cellW = (r.getWidth() - 3 * gap) / 4;
-        placeKnob (r.removeFromLeft (cellW), attackLabel, attackKnob);
+        auto left = r.removeFromLeft (190);
         r.removeFromLeft (gap);
-        placeKnob (r.removeFromLeft (cellW), decayLabel, decayKnob);
-        r.removeFromLeft (gap);
-        placeKnob (r.removeFromLeft (cellW), sustainLabel, sustainKnob);
-        r.removeFromLeft (gap);
-        placeKnob (r, releaseLabel, releaseKnob);
+        auto rightArea = r;
+
+        categoriesPanel.setBounds (left);
+        presetsPanel.setBounds (rightArea);
+
+        // Category buttons (vertical stack inside the categories panel)
+        {
+            auto c = left.reduced (10);
+            c.removeFromTop (26); // caption
+            const int h = 30;
+            for (auto* b : categoryButtons)
+            {
+                b->setBounds (c.removeFromTop (h).reduced (0, 2));
+                c.removeFromTop (4);
+            }
+        }
+
+        // Preset list + controls (inside the presets panel)
+        {
+            auto p = rightArea.reduced (12);
+            p.removeFromTop (26); // caption
+
+            auto bottom = p.removeFromBottom (118);
+            p.removeFromBottom (gap);
+            presetList.setBounds (p);
+
+            bottom.removeFromTop (8);
+            auto row = bottom.removeFromTop (34);
+            prevButton.setBounds (row.removeFromLeft (78).reduced (2, 0));
+            row.removeFromLeft (6);
+            nextButton.setBounds (row.removeFromLeft (78).reduced (2, 0));
+            row.removeFromLeft (12);
+            auto nameCol = row.removeFromLeft (212);
+            presetNameLabel.setBounds (nameCol.removeFromTop (12));
+            presetNameEditor.setBounds (nameCol.reduced (0, 1));
+            row.removeFromLeft (12);
+            saveButton.setBounds (row.removeFromLeft (78).reduced (2, 0));
+            row.removeFromLeft (6);
+            deleteButton.setBounds (row.removeFromLeft (78).reduced (2, 0));
+
+            bottom.removeFromTop (8);
+            currentPresetDisplay.setBounds (bottom);
+        }
     }
 }

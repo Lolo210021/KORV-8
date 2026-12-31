@@ -2,8 +2,10 @@
 
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
+#include "Core/PresetManager.h"
 #include "UI/Theme.h"
 #include "UI/PixelFont.h"
+#include "UI/MonoLookAndFeel.h"
 #include "UI/Components/PixelKnob.h"
 #include "UI/Components/PixelButton.h"
 #include "UI/Components/PixelFader.h"
@@ -28,7 +30,7 @@ public:
 private:
     void timerCallback() override;
     void showPage (int pageIndex);
-    void styleLabel (juce::Label&, const juce::String& text);
+    void styleLabel (juce::Label&, const juce::String& text, juce::Component& parent);
     void styleKnob (Korv::UI::PixelKnob&, const juce::String& name, double defaultValue);
     void createChoiceButtons (juce::OwnedArray<Korv::UI::PixelButton>& group,
                               const juce::StringArray& labels,
@@ -36,6 +38,15 @@ private:
                               juce::Component& parent);
     void updateChoiceGroup (juce::OwnedArray<Korv::UI::PixelButton>& group,
                             const juce::String& paramID);
+
+    // ---- Preset page helpers --------------------------------------------------
+    void selectCategory (const juce::String& category, bool loadFirst = false);
+    void refreshPresetList (int selectRow = -1);
+    void loadPresetRow (int row);
+    void stepPreset (int direction);
+    void saveCurrentPreset();
+    void deleteSelectedPreset();
+    void showMessage (const juce::String& title, const juce::String& message);
 
     Korv8AudioProcessor& processor;
 
@@ -48,9 +59,13 @@ private:
     using PixelPanel = Korv::UI::PixelPanel;
     using PixelWaveform = Korv::UI::PixelWaveform;
 
+    // Declared first: outlives every component that references it.
+    Korv::UI::MonoLookAndFeel monoLookAndFeel;
+
     // ---- Top bar ------------------------------------------------------------
     juce::Label subtitleLabel, masterLabel;
     PixelDisplay statusDisplay;
+    PixelDisplay topBarPresetDisplay;
     PixelFader masterFader { false };
     PixelMeter meterL { true, 16 }, meterR { true, 16 };
 
@@ -80,6 +95,83 @@ private:
     juce::Label cutoffLabel, resonanceLabel, driveLabel;
     juce::Label attackLabel, decayLabel, sustainLabel, releaseLabel;
     juce::Label volumeLabel;
+
+    // ---- PRESETS page ------------------------------------------------------------
+    juce::Component presetsPage;
+    PixelPanel categoriesPanel { "Categories" };
+    PixelPanel presetsPanel    { "Presets" };
+    juce::OwnedArray<PixelButton> categoryButtons;
+
+    /** List model drawing preset rows in the pixel style. */
+    class PresetListModel final : public juce::ListBoxModel
+    {
+    public:
+        explicit PresetListModel (Korv8AudioProcessor& p) : processor (p) {}
+
+        void setCategory (const juce::String& c) { category = c; }
+        juce::String getCategory() const { return category; }
+
+        int getNumRows() override
+        {
+            return processor.getPresetManager().getNumEntriesInCategory (category);
+        }
+
+        void paintListBoxItem (int row, juce::Graphics& g, int width, int height,
+                               bool rowIsSelected) override
+        {
+            const auto* e = processor.getPresetManager().getEntryInCategory (category, row);
+            if (e == nullptr)
+                return;
+
+            using namespace Korv::Theme;
+            g.setColour (rowIsSelected ? active : panel);
+            g.fillRect (0, 0, width, height);
+
+            if (rowIsSelected)
+            {
+                g.setColour (active);
+                g.drawRect (0, 0, width, height, 1);
+            }
+
+            // User presets get a small white square marker.
+            if (! e->isFactory)
+            {
+                g.setColour (rowIsSelected ? activeInvert : active);
+                g.fillRect (8, height / 2 - 3, 6, 6);
+            }
+
+            g.setColour (rowIsSelected ? activeInvert
+                                       : (e->isFactory ? textSecondary : textPrimary));
+            g.setFont (juce::Font (juce::FontOptions (13.0f,
+                        rowIsSelected ? juce::Font::bold : juce::Font::plain)));
+            g.drawText (e->name, 24, 0, width - 28, height,
+                        juce::Justification::centredLeft, true);
+        }
+
+        juce::String category;
+        Korv8AudioProcessor& processor;
+
+        /** Selection changes are delivered to the model in JUCE 9. */
+        std::function<void (int)> onSelectionChange;
+
+    private:
+        void selectedRowsChanged (int lastRowSelected) override
+        {
+            if (onSelectionChange != nullptr)
+                onSelectionChange (lastRowSelected);
+        }
+    };
+
+    PresetListModel presetListModel;
+    juce::ListBox presetList;
+    PixelButton prevButton { "PREV" }, nextButton { "NEXT" };
+    PixelButton saveButton { "SAVE" }, deleteButton { "DEL" };
+    juce::TextEditor presetNameEditor;
+    PixelDisplay currentPresetDisplay;
+    juce::Label presetNameLabel;
+
+    juce::String currentCategory { "Bass" };
+    bool suppressPresetLoad = false;
 
     // ---- Placeholder for not-yet-implemented pages ------------------------------
     PixelPanel placeholderPanel { "Module" };

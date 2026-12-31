@@ -34,6 +34,21 @@ namespace ParamIDs
     inline const juce::String masterGain { "masterGain" };
 }
 
+/** All patch (sound-design) parameter IDs, in a stable order.
+    masterGain is deliberately excluded: it is a performance control,
+    not part of a patch. Used by the preset system. */
+inline const juce::StringArray& allPatchParameterIds()
+{
+    static const juce::StringArray ids {
+        ParamIDs::waveform, ParamIDs::cutoff, ParamIDs::resonance,
+        ParamIDs::attack, ParamIDs::decay, ParamIDs::sustain, ParamIDs::release,
+        ParamIDs::volume, ParamIDs::filterType, ParamIDs::filterDrive,
+        ParamIDs::subLevel, ParamIDs::noiseLevel, ParamIDs::noiseColor,
+        ParamIDs::glideTime
+    };
+    return ids;
+}
+
 /** Version of the serialized plugin state written by getStateInformation().
     Bump this whenever the state format changes, and add a migration step in
     Korv8AudioProcessor::setStateInformation().
@@ -43,8 +58,10 @@ namespace ParamIDs
         glideTime. v1 states load unchanged: missing parameters keep their
         default values (no data transformation required).
     v3: adds masterGain. v2 states load unchanged (same optional-child
-        mechanism). */
-constexpr int currentStateVersion = 3;
+        mechanism).
+    v4: adds the "preset"/"presetCategory" attributes on the root element
+        (current preset name display). Additive; older states load unchanged. */
+constexpr int currentStateVersion = 4;
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 

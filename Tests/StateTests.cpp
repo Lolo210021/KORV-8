@@ -418,6 +418,52 @@ int main()
         juce::PNGImageFormat fmt;
         check (stream.openedOk() && fmt.writeImageToStream (img, stream),
                "editor render saved to /tmp/korv_editor_render.png");
+
+        // Switch to the PRESETS page via its nav button and render it too.
+        std::function<juce::TextButton* (juce::Component*, const juce::String&)> findBtn =
+            [&] (juce::Component* c, const juce::String& text) -> juce::TextButton*
+        {
+            for (int i = 0; i < c->getNumChildComponents(); ++i)
+            {
+                auto* child = c->getChildComponent (i);
+                if (auto* tb = dynamic_cast<juce::TextButton*> (child))
+                    if (tb->getButtonText() == text)
+                        return tb;
+                if (auto* found = findBtn (child, text))
+                    return found;
+            }
+            return nullptr;
+        };
+
+        if (auto* presetsNav = findBtn (editor.get(), "PRESETS"))
+        {
+            presetsNav->triggerClick();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+
+            juce::Image img2 (juce::Image::RGB, 1180, 700, true);
+            {
+                juce::Graphics g2 (img2);
+                editor->paintEntireComponent (g2, false);
+            }
+
+            int presetPageLit = 0;
+            for (int y = 130; y < 690; ++y)
+                for (int x = 0; x < 1180; x += 2)
+                    if (img2.getPixelAt (x, y).getRed() > 60)
+                        ++presetPageLit;
+            check (presetPageLit > 2000, "PRESETS page renders (lit pixels: "
+                                          + juce::String (presetPageLit) + ")");
+
+            juce::File out2 ("/tmp/korv_presets_render.png");
+            out2.deleteFile();
+            juce::FileOutputStream stream2 (out2);
+            check (stream2.openedOk() && fmt.writeImageToStream (img2, stream2),
+                   "PRESETS page render saved to /tmp/korv_presets_render.png");
+        }
+        else
+        {
+            check (false, "PRESETS nav button found");
+        }
     }
 
     // ---- 12. End-to-end UI interaction ---------------------------------------------------
@@ -471,6 +517,126 @@ int main()
         {
             check (false, "LP24 button found in the editor component tree");
         }
+    }
+
+    // ---- 13. Preset system -------------------------------------------------------------
+    std::cout << "\n-- Preset system\n";
+    {
+        Korv8AudioProcessor proc;
+        auto& pm = proc.getPresetManager();
+        pm.refresh();
+
+        const int factoryCount = Korv::PresetManager::getNumFactoryPresets();
+        check (factoryCount >= 20, "factory library contains " + juce::String (factoryCount) + " presets");
+
+        for (const auto& cat : Korv::PresetManager::getCategories())
+            check (pm.getNumEntriesInCategory (cat) > 0, "category has presets: " + cat);
+
+        // Every factory preset: loads, is distinct, renders audible finite audio.
+        juce::StringArray signatures;
+        proc.prepareToPlay (44100.0, 512);
+        juce::AudioBuffer<float> buf (2, 512);
+
+        for (int i = 0; i < factoryCount; ++i)
+        {
+            Korv::PresetEntry e;
+            juce::String values;
+            Korv::PresetManager::getFactoryPreset (i, e, values);
+            signatures.add (values);
+
+            if (! pm.loadPreset (e))
+            {
+                check (false, "factory preset loads: " + e.name);
+                continue;
+            }
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (10);
+
+            // Silence any previous tail, then render ~1.5 s of a held note.
+            juce::MidiBuffer reset;
+            reset.addEvent (juce::MidiMessage::controllerEvent (1, 120, 0), 0);
+            proc.processBlock (buf, reset);
+
+            juce::MidiBuffer midi;
+            midi.addEvent (juce::MidiMessage::noteOn (1, 48, 0.9f), 0);
+            float peak = 0.0f;
+            bool finite = true;
+            for (int block = 0; block < 130; ++block)
+            {
+                buf.clear();
+                proc.processBlock (buf, midi);
+                midi.clear();
+                finite = finite && bufferIsFinite (buf);
+                peak = juce::jmax (peak, bufferPeak (buf));
+            }
+            check (finite && peak > 0.0005f, "factory preset renders audible: " + e.name);
+        }
+
+        juce::StringArray uniqueSigs;
+        for (const auto& s : signatures)
+            if (! uniqueSigs.contains (s))
+                uniqueSigs.add (s);
+        check (uniqueSigs.size() == factoryCount,
+               "all factory presets are distinct (" + juce::String (uniqueSigs.size())
+               + "/" + juce::String (factoryCount) + ")");
+
+        // User preset round-trip: save -> list -> load restores -> delete.
+        juce::String error;
+        setParamNormalized (proc, Korv::ParamIDs::cutoff, 0.33f);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (10);
+        const float savedCutoff = getParam (proc, Korv::ParamIDs::cutoff);
+
+        check (pm.saveUserPreset ("ZZ Test Preset", "Acid", error), "user preset saves");
+        pm.refresh();
+
+        const Korv::PresetEntry* found = nullptr;
+        for (const auto& e : pm.getEntries())
+            if (e.name == "ZZ Test Preset")
+                found = &e;
+        check (found != nullptr && ! found->isFactory, "user preset appears in the list");
+
+        setParamNormalized (proc, Korv::ParamIDs::cutoff, 0.9f);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (10);
+
+        if (found != nullptr)
+        {
+            check (pm.loadPreset (*found), "user preset loads");
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (10);
+            check (std::abs (getParam (proc, Korv::ParamIDs::cutoff) - savedCutoff) < 1.0f,
+                   "user preset restores parameter values");
+            check (pm.getCurrentPresetName() == "ZZ Test Preset", "current preset name updates");
+        }
+
+        // Navigation wraps within a category.
+        int newIndex = -1;
+        const int acidCount = pm.getNumEntriesInCategory ("Acid");
+        check (pm.selectRelative ("Acid", acidCount - 1, +1, newIndex) && newIndex == 0,
+               "NEXT wraps to the first preset of the category");
+        check (pm.selectRelative ("Acid", 0, -1, newIndex) && newIndex == acidCount - 1,
+               "PREV wraps to the last preset of the category");
+
+        // Deletion rules.
+        if (found != nullptr)
+            check (pm.deleteUserPreset (*found, error), "user preset deletes");
+        pm.refresh();
+        bool stillThere = false;
+        for (const auto& e : pm.getEntries())
+            if (e.name == "ZZ Test Preset")
+                stillThere = true;
+        check (! stillThere, "deleted preset is gone from the list");
+
+        Korv::PresetEntry f;
+        juce::String v;
+        Korv::PresetManager::getFactoryPreset (0, f, v);
+        check (! pm.deleteUserPreset (f, error), "factory presets are protected from deletion");
+
+        // Preset name survives a state round-trip.
+        pm.setCurrentPresetName ("State Test Preset");
+        juce::MemoryBlock blob;
+        proc.getStateInformation (blob);
+        Korv8AudioProcessor proc2;
+        proc2.setStateInformation (blob.getData(), (int) blob.getSize());
+        check (proc2.getPresetManager().getCurrentPresetName() == "State Test Preset",
+               "preset name survives state round-trip");
     }
 
     // ---- Summary --------------------------------------------------------------------

@@ -11,7 +11,8 @@ KORV-8/
 │   │   │                   #   master gain, output metering, host tempo
 │   │   └── PluginEditor    # UI shell: top bar, navigation, page switching
 │   ├── Core/
-│   │   └── Parameters      # Stable parameter IDs + APVTS layout + state version
+│   │   ├── Parameters      # Stable parameter IDs + APVTS layout + state version
+│   │   └── PresetManager   # Factory library + user preset files, load/save/delete
 │   ├── Audio/
 │   │   └── SynthEngine     # Polyphonic engine: voices, MIDI, rendering
 │   └── UI/

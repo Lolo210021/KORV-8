@@ -8,7 +8,7 @@ dub, industrial and experimental electronic music: a hybrid synthesizer
 a hardware-inspired step sequencer with parameter locks, a modulation matrix,
 a professional effects architecture, and a complete preset/project system.
 
-**Current status: v0.3.0 — pixel UI redesign (upgrade Phase 1) complete.**
+**Current status: v0.4.0 — integrated preset system & browser complete.**
 See [docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
 and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
 
@@ -21,18 +21,20 @@ and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
   (LP12/LP24/HP/BP) with drive, sub oscillator, white/pink noise,
   portamento.
 - **Upgrade Phase 1 — pixel UI redesign**: reusable pixel component
-  library (PixelKnob/Button/Fader/Meter/Waveform/Envelope/Display/Panel/
-  StepButton/TrackSelector + 3x5 PixelFont), redesigned top bar (pixel
-  logo, host BPM/sync display, master fader, real output meters),
-  8-section navigation, fully pixel-styled SYNTH page with two-way bound
-  button groups and live waveform/envelope displays. New real backing:
-  master gain parameter (state v3), output metering, host tempo status.
-- Automated test suite (**57 checks**): parameters, state round-trip and
-  v1→v2→v3 migrations, robustness, audio rendering, polyphony, sample
-  rates, DSP accuracy/stability, master gain/metering, offscreen UI
-  rendering, end-to-end button→parameter interaction.
-- AU validated with `auval`, VST3 bundle verified, Standalone
-  smoke-tested and visually verified. Bundles ad-hoc signed.
+  library, redesigned top bar, 8-section navigation, pixel-styled
+  SYNTH page, master gain, output metering, host tempo status.
+- **Preset system (v0.4.0)**: PresetManager with 24 curated factory
+  presets in 8 categories (Acid, Bass, Dub Techno, Funky Techno,
+  Hardgroove, Industrial, Leads, Pads), user presets saved as editable
+  XML files, integrated PRESETS page (categories, list, click-to-load,
+  PREV/NEXT, SAVE/DEL), current preset name always visible in the top
+  bar and persisted in the project state (state v4).
+- Automated test suite (**104 checks**): parameters, state round-trip and
+  v1→v4 migrations, robustness, audio rendering, polyphony, sample rates,
+  DSP accuracy/stability, master gain/metering, offscreen UI rendering,
+  end-to-end UI interaction, and the full preset workflow (every factory
+  preset loads + renders audible + is distinct; user save/load/delete;
+  navigation wrap; state persistence).
 
 ## Building
 

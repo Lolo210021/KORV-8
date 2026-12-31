@@ -6,6 +6,7 @@ Korv8AudioProcessor::Korv8AudioProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       parameters (*this, nullptr, "PARAMETERS", Korv::createParameterLayout()),
       engine (parameters),
+      presetManager (parameters),
       masterGain (*parameters.getRawParameterValue (Korv::ParamIDs::masterGain))
 {
 }
@@ -85,6 +86,8 @@ void Korv8AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto xml = std::make_unique<juce::XmlElement> ("KORV8-STATE");
     xml->setAttribute ("version", Korv::currentStateVersion);
+    xml->setAttribute ("preset", presetManager.getCurrentPresetName());
+    xml->setAttribute ("presetCategory", presetManager.getCurrentCategory());
     xml->addChildElement (parameters.copyState().createXml().release());
 
     destData.reset();
@@ -118,14 +121,21 @@ void Korv8AudioProcessor::setStateInformation (const void* data, int sizeInBytes
     // same optional-child mechanism, no data transformation required.
     if (version < 3)
         DBG ("KORV-8: migrating state version " << version << " to version 3");
+    // Version 3 -> 4 (preset system): adds the optional "preset" /
+    // "presetCategory" root attributes (display only, no DSP impact).
+    if (version < 4)
+        DBG ("KORV-8: migrating state version " << version << " to version 4");
     // Future migrations go here, e.g.:
-    //     if (version < 4) { ...upgrade a version-3 tree to version 4... }
+    //     if (version < 5) { ...upgrade a version-4 tree to version 5... }
     // ----------------------------------------------------------------------
 
     if (version > Korv::currentStateVersion)
         DBG ("KORV-8: loading state version " << version
              << " with a build that supports up to version "
              << Korv::currentStateVersion << " (best effort)");
+
+    presetManager.setCurrentPresetName (xml->getStringAttribute ("preset", "Init Patch"));
+    presetManager.setCurrentCategory (xml->getStringAttribute ("presetCategory", "Bass"));
 
     parameters.replaceState (juce::ValueTree::fromXml (*stateXml));
 }

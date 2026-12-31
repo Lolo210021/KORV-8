@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include "Audio/SynthEngine.h"
+#include "Core/PresetManager.h"
 
 class Korv8AudioProcessor final : public juce::AudioProcessor
 {
@@ -46,8 +47,11 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
 
+    Korv::PresetManager& getPresetManager() noexcept { return presetManager; }
+
 private:
     Korv::SynthEngine engine;
+    Korv::PresetManager presetManager;
 
     std::atomic<float>& masterGain; // bound to the APVTS raw value in the ctor
     std::atomic<float> peakL { 0.0f }, peakR { 0.0f };

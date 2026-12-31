@@ -1,5 +1,39 @@
 # KORV-8 — Changelog
 
+## [0.4.0] — Preset system & integrated preset browser (2026-12-31 / 2027-01-01)
+
+Complete preset workflow inside the plugin — no AU folder or host browser
+needed. All formats rebuilt; **104 automated checks passing**; AU
+re-validated (`auval` succeeded); PRESETS page verified by offscreen render.
+
+### Added
+- **PresetManager** (`Source/Core/PresetManager`): factory library compiled
+  in + user presets as human-editable XML files in
+  `~/Library/Application Support/KORV-8/Presets/*.korvpreset`.
+  Patch values stored denormalised (`cutoff=800,resonance=6,...`),
+  loaded through each parameter's NormalisableRange (choice params stored
+  as option index). masterGain intentionally excluded from patches.
+- **Factory library: 24 curated presets** across 8 categories — Acid (4),
+  Bass (3), Dub Techno (3), Funky Techno (3), Hardgroove (3), Industrial (3),
+  Leads (3), Pads (3). Every preset is verified by automated tests to
+  load, render audible finite audio, and be distinct from all others.
+  ("Drums" category arrives with the drum engine — no empty categories.)
+- **PRESETS page**: category selector (8 pixel buttons), preset list with
+  pixel-styled rows (white square marker = user preset), click-to-load for
+  fast audition, PREV/NEXT with wrap-around, SAVE (name field + current
+  category), DEL (user presets only; factory presets protected).
+- **Current preset name always visible**: dedicated display in the top bar
+  + large display on the PRESETS page; persisted in the plugin state
+  (state v4, additive "preset"/"presetCategory" attributes, v3→v4
+  migration tested).
+- **MonoLookAndFeel**: editor-level monochrome look for standard JUCE
+  widgets (ListBox, TextEditor, PopupMenu, AlertWindow) so no default
+  grey widget ever shows through.
+
+### Notes
+- JUCE 9 API adaptation: ListBox selection notifications are delivered to
+  the ListBoxModel (`selectedRowsChanged`), not the ListBox.
+
 ## [0.3.0] — UI redesign Phase 1: pixel component library & visual redesign (2026-12-31)
 
 Complete visual redesign per the groovebox upgrade spec. All formats
