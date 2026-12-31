@@ -75,6 +75,7 @@ private:
     // ---- SYNTH page ------------------------------------------------------------
     juce::Component synthPage;
     PixelPanel oscPanel    { "Oscillator" };
+    PixelPanel fmPanel     { "FM Engine" };
     PixelPanel filterPanel { "Filter" };
     PixelPanel envPanel    { "Amplifier Envelope" };
     PixelPanel outputPanel { "Output" };
@@ -86,13 +87,19 @@ private:
     PixelEnvelope envelopeDisplay;
     PixelDisplay voiceDisplay;
 
-    PixelKnob subKnob, noiseKnob, glideKnob;
+    PixelKnob oscLevelKnob, subKnob, noiseKnob, glideKnob;
+    PixelKnob fmLevelKnob, fmRatioKnob, fmIndexKnob;
+    PixelKnob fmFeedbackKnob, fmEnvAmountKnob, fmEnvDecayKnob;
     PixelKnob cutoffKnob, resonanceKnob, driveKnob;
+    PixelKnob filterEnvAmountKnob, filterEnvDecayKnob;
     PixelKnob attackKnob, decayKnob, sustainKnob, releaseKnob;
     PixelKnob volumeKnob;
 
-    juce::Label subLabel, noiseLabel, glideLabel;
+    juce::Label oscLevelLabel, subLabel, noiseLabel, glideLabel;
+    juce::Label fmLevelLabel, fmRatioLabel, fmIndexLabel;
+    juce::Label fmFeedbackLabel, fmEnvAmountLabel, fmEnvDecayLabel;
     juce::Label cutoffLabel, resonanceLabel, driveLabel;
+    juce::Label filterEnvAmountLabel, filterEnvDecayLabel;
     juce::Label attackLabel, decayLabel, sustainLabel, releaseLabel;
     juce::Label volumeLabel;
 
@@ -179,8 +186,12 @@ private:
 
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     std::unique_ptr<SliderAttachment> masterAttachment;
+    std::unique_ptr<SliderAttachment> oscLevelAttachment;
     std::unique_ptr<SliderAttachment> subAttachment, noiseAttachment, glideAttachment;
+    std::unique_ptr<SliderAttachment> fmLevelAttachment, fmRatioAttachment, fmIndexAttachment;
+    std::unique_ptr<SliderAttachment> fmFeedbackAttachment, fmEnvAmountAttachment, fmEnvDecayAttachment;
     std::unique_ptr<SliderAttachment> cutoffAttachment, resonanceAttachment, driveAttachment;
+    std::unique_ptr<SliderAttachment> filterEnvAmountAttachment, filterEnvDecayAttachment;
     std::unique_ptr<SliderAttachment> attackAttachment, decayAttachment;
     std::unique_ptr<SliderAttachment> sustainAttachment, releaseAttachment;
     std::unique_ptr<SliderAttachment> volumeAttachment;

@@ -32,6 +32,17 @@ namespace ParamIDs
 
     // Added in state version 3 (UI redesign)
     inline const juce::String masterGain { "masterGain" };
+
+    // Added in state version 5 (FM engine + filter envelope)
+    inline const juce::String oscLevel       { "oscLevel" };
+    inline const juce::String fmLevel        { "fmLevel" };
+    inline const juce::String fmRatio        { "fmRatio" };
+    inline const juce::String fmIndex        { "fmIndex" };
+    inline const juce::String fmFeedback     { "fmFeedback" };
+    inline const juce::String fmEnvAmount    { "fmEnvAmount" };
+    inline const juce::String fmEnvDecay     { "fmEnvDecay" };
+    inline const juce::String filterEnvAmount{ "filterEnvAmount" };
+    inline const juce::String filterEnvDecay { "filterEnvDecay" };
 }
 
 /** All patch (sound-design) parameter IDs, in a stable order.
@@ -44,7 +55,10 @@ inline const juce::StringArray& allPatchParameterIds()
         ParamIDs::attack, ParamIDs::decay, ParamIDs::sustain, ParamIDs::release,
         ParamIDs::volume, ParamIDs::filterType, ParamIDs::filterDrive,
         ParamIDs::subLevel, ParamIDs::noiseLevel, ParamIDs::noiseColor,
-        ParamIDs::glideTime
+        ParamIDs::glideTime, ParamIDs::oscLevel,
+        ParamIDs::fmLevel, ParamIDs::fmRatio, ParamIDs::fmIndex,
+        ParamIDs::fmFeedback, ParamIDs::fmEnvAmount, ParamIDs::fmEnvDecay,
+        ParamIDs::filterEnvAmount, ParamIDs::filterEnvDecay
     };
     return ids;
 }
@@ -60,8 +74,14 @@ inline const juce::StringArray& allPatchParameterIds()
     v3: adds masterGain. v2 states load unchanged (same optional-child
         mechanism).
     v4: adds the "preset"/"presetCategory" attributes on the root element
-        (current preset name display). Additive; older states load unchanged. */
-constexpr int currentStateVersion = 4;
+        (current preset name display). Additive; older states load unchanged.
+    v5: adds oscLevel, the FM engine parameters (fmLevel, fmRatio, fmIndex,
+        fmFeedback, fmEnvAmount, fmEnvDecay) and the filter envelope
+        (filterEnvAmount, filterEnvDecay). Optional children; older states
+        load unchanged with the new parameters at their defaults
+        (fmLevel = 0 and filterEnvAmount = 0, so old patches sound
+        identical). */
+constexpr int currentStateVersion = 5;
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 

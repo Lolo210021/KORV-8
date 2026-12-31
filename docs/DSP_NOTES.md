@@ -58,6 +58,29 @@
   CC64 sustain pedal (with sustained-note release on pedal-up),
   CC1 mod wheel (stored for Phase 3), CC120/123 all-sound-off/all-notes-off.
 
+## FM engine (v0.5.0)
+
+- 2 operators, DX-style phase modulation: `carrier = sin(2π·phase + index · modOut)`,
+  `modOut = sin(2π·modPhase + feedback · prevModOut)`.
+- Modulator ratio 0.25–16 (wraps correctly for any ratio via floor),
+  index 0–12, feedback 0–0.95 (adds growl/harshness).
+- Index envelope: exponential decay from note-on (amount + decay time),
+  effective index = `index · (1 - amount + amount · env)` — classic bell
+  and pluck behavior.
+- Mixed pre-filter with its own level; the analog oscillator has its own
+  level (oscLevel) so pure-FM patches are possible.
+- Verified by behavior tests: pure sine at index 0 (439.3 Hz measured),
+  9× zero-crossing enrichment at index 8 / ratio 2.
+
+## Filter envelope (v0.5.0)
+
+- Bipolar amount (−1..1) × exponential decay → cutoff multiplier
+  `2^(amount · env · 4)` (±4 octaves at full amount).
+- Cutoff clamped to [20 Hz, 0.45·sr] per sample: stable at extreme
+  resonance + envelope + drive combinations.
+- Verified: brightness (mean |Δsample|) ratio 7.08 early-vs-late with
+  envelope, 1.14 without.
+
 ## Portamento (Phase 2.1)
 
 - New notes glide from the previous note's pitch when Glide > 0

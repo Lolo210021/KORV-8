@@ -60,7 +60,16 @@ public:
           subLevel   (*p.getRawParameterValue (ParamIDs::subLevel)),
           noiseLevel (*p.getRawParameterValue (ParamIDs::noiseLevel)),
           noiseColor (*p.getRawParameterValue (ParamIDs::noiseColor)),
-          glideTime  (*p.getRawParameterValue (ParamIDs::glideTime))
+          glideTime  (*p.getRawParameterValue (ParamIDs::glideTime)),
+          oscLevel   (*p.getRawParameterValue (ParamIDs::oscLevel)),
+          fmLevel    (*p.getRawParameterValue (ParamIDs::fmLevel)),
+          fmRatio    (*p.getRawParameterValue (ParamIDs::fmRatio)),
+          fmIndex    (*p.getRawParameterValue (ParamIDs::fmIndex)),
+          fmFeedback (*p.getRawParameterValue (ParamIDs::fmFeedback)),
+          fmEnvAmount(*p.getRawParameterValue (ParamIDs::fmEnvAmount)),
+          fmEnvDecay (*p.getRawParameterValue (ParamIDs::fmEnvDecay)),
+          filterEnvAmount (*p.getRawParameterValue (ParamIDs::filterEnvAmount)),
+          filterEnvDecay  (*p.getRawParameterValue (ParamIDs::filterEnvDecay))
     {
     }
 
@@ -99,6 +108,14 @@ public:
         fadeRemaining = 0;
         sustainedByPedal = false;
         gateOpen      = true;
+
+        // FM + filter envelope state: both envelopes start fully open at
+        // note-on and decay exponentially (per-block coefficients).
+        fmPhase       = 0.0;
+        fmModPhase    = 0.0;
+        fmPrevModOut  = 0.0f;
+        fmEnvValue    = 1.0f;
+        filterEnvValue = 1.0f;
 
         // Portamento: glide from the previous note's pitch when glide is
         // active, otherwise start directly at the target pitch.
@@ -158,6 +175,21 @@ public:
         const float subGain = juce::jlimit (0.0f, 1.0f, subLevel.load());
         const float noiseGain = juce::jlimit (0.0f, 1.0f, noiseLevel.load());
         const bool pinkNoise = ((int) noiseColor.load()) == 1;
+        const float oscGain = juce::jlimit (0.0f, 1.0f, oscLevel.load());
+
+        // FM engine parameters (2 operators: carrier + modulator with
+        // feedback and an exponential index envelope).
+        const float fmGain = juce::jlimit (0.0f, 1.0f, fmLevel.load());
+        const float fmRatioGain = juce::jlimit (0.25f, 16.0f, fmRatio.load());
+        const float fmIndexGain = juce::jlimit (0.0f, 12.0f, fmIndex.load());
+        const float fmFeedbackGain = juce::jlimit (0.0f, 0.95f, fmFeedback.load());
+        const float fmEnvAmountGain = juce::jlimit (0.0f, 1.0f, fmEnvAmount.load());
+        const float fmEnvCoeff = std::exp (-1.0 / (juce::jmax (0.005, (double) fmEnvDecay.load()) * sampleRate));
+
+        // Filter envelope: bipolar amount, exponential decay, up to ±4 octaves.
+        const float filterEnvAmountGain = juce::jlimit (-1.0f, 1.0f, filterEnvAmount.load());
+        const float filterEnvCoeff = std::exp (-1.0 / (juce::jmax (0.005, (double) filterEnvDecay.load()) * sampleRate));
+        const float nyquistLimit = (float) sampleRate * 0.45f;
 
         // Filter mode (setType is allocation-free).
         const bool cascadeLP = (fType == 1);
@@ -217,9 +249,32 @@ public:
                     break;
             }
 
+            s *= oscGain;
+
             phase += dt;
             if (phase >= 1.0)
                 phase -= 1.0;
+
+            // ---- FM engine: modulator -> carrier (phase modulation, the
+            // classic DX-style formulation) ----------------------------------
+            if (fmGain > 0.0f)
+            {
+                const float modOut = std::sin (twoPi * (float) fmModPhase
+                                               + fmFeedbackGain * fmPrevModOut);
+                fmPrevModOut = modOut;
+
+                fmModPhase += dt * (double) fmRatioGain;
+                fmModPhase -= std::floor (fmModPhase); // wrap for any ratio
+
+                const float index = fmIndexGain * (1.0f - fmEnvAmountGain
+                                                   + fmEnvAmountGain * fmEnvValue);
+                s += std::sin (twoPi * (float) fmPhase + index * modOut) * fmGain;
+
+                fmPhase += dt;
+                if (fmPhase >= 1.0)
+                    fmPhase -= 1.0;
+            }
+            fmEnvValue *= fmEnvCoeff;
 
             // Sub oscillator: sine one octave below, follows portamento.
             if (subGain > 0.0f)
@@ -241,12 +296,20 @@ public:
             if (drive > 0.0f)
                 s = std::tanh (s * driveGain) * driveNorm;
 
+            // Filter cutoff with envelope modulation (±4 octaves at full
+            // amount), clamped below Nyquist for stability at extreme settings.
+            float cutoffHz = cutoffSmoothed.getNextValue();
+            if (filterEnvAmountGain != 0.0f)
+                cutoffHz *= std::exp2 (filterEnvAmountGain * filterEnvValue * 4.0f);
+            filterEnvValue *= filterEnvCoeff;
+            cutoffHz = juce::jlimit (20.0f, nyquistLimit, cutoffHz);
+
             // Filter (12 dB modes use filter1; LP 24 dB cascades filter2).
-            filter.setCutoffFrequency (cutoffSmoothed.getNextValue());
+            filter.setCutoffFrequency (cutoffHz);
             s = filter.processSample (0, s);
             if (cascadeLP)
             {
-                filter2.setCutoffFrequency (cutoffSmoothed.getCurrentValue());
+                filter2.setCutoffFrequency (cutoffHz);
                 s = filter2.processSample (0, s);
             }
 
@@ -323,6 +386,15 @@ private:
     std::atomic<float>& noiseLevel;
     std::atomic<float>& noiseColor;
     std::atomic<float>& glideTime;
+    std::atomic<float>& oscLevel;
+    std::atomic<float>& fmLevel;
+    std::atomic<float>& fmRatio;
+    std::atomic<float>& fmIndex;
+    std::atomic<float>& fmFeedback;
+    std::atomic<float>& fmEnvAmount;
+    std::atomic<float>& fmEnvDecay;
+    std::atomic<float>& filterEnvAmount;
+    std::atomic<float>& filterEnvDecay;
 
     juce::ADSR adsr;
     juce::dsp::StateVariableTPTFilter<float> filter, filter2;
@@ -332,6 +404,11 @@ private:
     double sampleRate = 44100.0;
     double phase = 0.0;
     double subPhase = 0.0;
+    double fmPhase = 0.0;      // FM carrier phase
+    double fmModPhase = 0.0;   // FM modulator phase
+    float fmPrevModOut = 0.0f; // modulator feedback state
+    float fmEnvValue = 1.0f;   // FM index envelope (1 at note-on, decays)
+    float filterEnvValue = 1.0f; // filter envelope (1 at note-on, decays)
     float baseFrequency = 440.0f;
     float currentFrequency = 440.0f;
     float triangleIntegrator = 0.0f;

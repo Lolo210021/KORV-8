@@ -5,24 +5,26 @@
 `Tests/StateTests.cpp` — console app linking the plugin's shared code.
 Run: `./build/KORV-8-Tests_artefacts/Release/KORV-8-Tests` (exit 0 = pass).
 
-Current coverage — **104 checks, all passing**:
+Current coverage — **127 checks, all passing**:
 
 | Group | Checks |
 |---|---|
-| Parameter layout | all 15 IDs exist, defaults in range |
+| Parameter layout | all 24 IDs exist, defaults in range |
 | State round-trip | serialize → restore into a fresh processor; values match |
 | State robustness | garbage blob, foreign XML root, newer-version state (best-effort load) |
-| State migration | v1→v2, v2→v3: old values restored, new parameters keep defaults |
+| State migration | v1→v2, v2→v3 (+ v5 defaults: FM off, filter env off, osc full) |
 | Audio rendering | no NaN/Inf, audible output, below full scale, voice active while held, release decay, voice freed |
 | Polyphony | 20 simultaneous notes: finite output, ≤ 16 voices, all 16 allocated |
 | Sample rates | clean render at 44.1 / 48 / 96 / 192 kHz |
 | DSP: frequency accuracy | sine A4 measured at 440.0 Hz via zero-crossing count |
 | DSP: filter stability | max resonance + drive + LP24: finite, bounded over 100 blocks |
 | DSP: sources | sub oscillator + pink noise render audible, finite output |
+| DSP: FM engine | muted sources silent; index 0 = pure sine at 439.3 Hz; index 8/ratio 2 = 9× crossing enrichment (sidebands) |
+| DSP: filter envelope | brightness ratio 7.08 early-vs-late with env, 1.14 without (mean abs-diff metric) |
 | Master gain / metering | gain 1.0 audible, gain 0.0 silent, meters report real peaks |
-| UI render (offscreen) | PixelButton renders; editor renders; nav bar + synth page + PRESETS page paint pixels; PNGs saved to /tmp |
+| UI render (offscreen) | PixelButton renders; editor renders at 1280×760; nav bar + synth page + PRESETS page paint pixels; PNGs saved to /tmp |
 | UI interaction | clicking SQR/LP24 pixel buttons changes the actual parameters; PRESETS nav switches pages |
-| Preset system | 24 factory presets: all load, all render audible finite audio, all distinct; 8 categories non-empty; user preset save → list → load restores values → delete; NEXT/PREV wrap-around; factory deletion protected; preset name survives state round-trip |
+| Preset system | 32 factory presets: all load, all render audible finite audio, all distinct; 8 categories non-empty; user preset save → list → load restores values → delete; NEXT/PREV wrap-around; factory deletion protected; preset name survives state round-trip |
 
 ## Plugin validation performed (Phase 1, on the dev machine)
 

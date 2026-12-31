@@ -13,9 +13,11 @@ namespace Korv
     low-pass filter.
     Phase 2 (part 1) adds: LP12/LP24/HP/BP filter modes with drive,
     sub oscillator, white/pink noise, portamento (glide).
-    Phase 2 (part 2) will add unison, mono/legato, filter envelope and
-    key tracking; Phase 3 will add the FM, wavetable and modulation
-    matrix without changing this interface.
+    v0.5.0 adds: oscillator level, a 2-operator FM engine (ratio, index,
+    feedback, exponential index envelope) and a bipolar filter envelope
+    (±4 octaves). Phase 2 (part 2) will add unison, mono/legato and
+    key tracking; Phase 3 will add wavetable and the modulation matrix
+    without changing this interface.
 
     Real-time contract (spec section 15):
       - all voices are allocated at construction time;

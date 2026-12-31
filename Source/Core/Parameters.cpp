@@ -78,6 +78,46 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         ParameterID { ParamIDs::masterGain, 3 }, "Master",
         NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.8f));
 
+    // ---- State version 5 (FM engine + filter envelope) -------------------------
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::oscLevel, 5 }, "Osc Level",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 1.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::fmLevel, 5 }, "FM Level",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::fmRatio, 5 }, "FM Ratio",
+        NormalisableRange<float> (0.25f, 16.0f, 0.001f, 0.4f), 1.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::fmIndex, 5 }, "FM Index",
+        NormalisableRange<float> (0.0f, 12.0f, 0.001f, 0.5f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::fmFeedback, 5 }, "FM Feedback",
+        NormalisableRange<float> (0.0f, 0.95f, 0.001f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::fmEnvAmount, 5 }, "FM Env Amount",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::fmEnvDecay, 5 }, "FM Env Decay",
+        NormalisableRange<float> (0.005f, 2.0f, 0.001f, 0.4f), 0.2f,
+        AudioParameterFloatAttributes().withLabel ("s")));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::filterEnvAmount, 5 }, "Filter Env Amount",
+        NormalisableRange<float> (-1.0f, 1.0f, 0.001f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::filterEnvDecay, 5 }, "Filter Env Decay",
+        NormalisableRange<float> (0.005f, 2.0f, 0.001f, 0.4f), 0.2f,
+        AudioParameterFloatAttributes().withLabel ("s")));
+
     return { params.begin(), params.end() };
 }
 

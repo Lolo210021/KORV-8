@@ -1,5 +1,40 @@
 # KORV-8 — Changelog
 
+## [0.5.0] — FM engine, filter envelope & refined preset library (2027-01-01)
+
+Real FM synthesis and filter modulation, plus a refined/expanded preset
+library. All formats rebuilt; **127 automated checks passing**; AU
+re-validated (`auval` succeeded); new SYNTH layout verified by render.
+
+### Added
+- **FM engine** (2 operators, DX-style phase modulation): carrier +
+  modulator with ratio (0.25–16), modulation index (0–12), modulator
+  feedback (0–0.95) and an exponential index envelope (amount + decay).
+  Capable of bells, metallic tones, FM basses and stabs. New FM panel
+  on the SYNTH page (6 pixel knobs).
+- **Filter envelope**: bipolar amount (±4 octaves) with exponential
+  decay — the classic acid "squelch" and pluck behaviors. Cutoff is
+  clamped below Nyquist per sample for stability at extreme settings.
+- **Oscillator level** parameter: balances the analog oscillator against
+  the FM source (pure-FM patches set it low).
+- **Preset library refined and expanded to 32 presets**: all existing
+  presets re-tuned with the filter envelope (acid squelch, plucks, dub
+  chords), plus 8 new FM presets — FM Bell, Metallic FM Lead, FM Bass,
+  Glass Pad, FM Stab, Acid FM, Dub FM Chord, FM Pluck. Every preset is
+  test-verified: loads, renders audible finite audio, distinct.
+- State v5 (9 new optional parameters; old patches sound identical:
+  fmLevel = 0, filterEnvAmount = 0, oscLevel = 1 — migration tested).
+- New SYNTH layout (1280×760): OSCILLATOR | FM ENGINE | OUTPUT on top,
+  FILTER (with env knobs) | AMP ENVELOPE below.
+
+### Verified (DSP behavior tests, not just "it compiles")
+- FM index 0 → pure sine carrier measured at 439.3 Hz (A4 = 440).
+- FM index 8 / ratio 2 → zero crossings 659 → 5928 (real sideband
+  enrichment).
+- Filter envelope → brightness ratio 7.08 early-vs-late (opens then
+  closes); 1.14 without envelope (steady).
+- All 32 factory presets load + render audible + are distinct.
+
 ## [0.4.0] — Preset system & integrated preset browser (2026-12-31 / 2027-01-01)
 
 Complete preset workflow inside the plugin — no AU folder or host browser

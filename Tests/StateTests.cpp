@@ -38,6 +38,55 @@ namespace
             p->setValueNotifyingHost (normalized);
     }
 
+    /** Sets a parameter to a denormalised value (e.g. cutoff = 800 Hz). */
+    void setParamValue (Korv8AudioProcessor& proc, const juce::String& id, float value)
+    {
+        if (auto* p = proc.parameters.getParameter (id))
+            p->setValueNotifyingHost (p->getNormalisableRange().convertTo0to1 (value));
+    }
+
+    struct RenderResult { float peak = 0.0f; int crossings = 0; bool finite = true;
+                          double sumAbsDiff = 0.0; int diffCount = 0; };
+
+    /** Renders a held note for numBlocks and counts positive-going zero
+        crossings after skipSamples (for frequency analysis). Also accumulates
+        the mean absolute sample-to-sample difference over the same window,
+        a simple high-frequency energy (brightness) metric. */
+    RenderResult renderNote (Korv8AudioProcessor& proc, int midiNote, int numBlocks, int skipSamples)
+    {
+        juce::AudioBuffer<float> buf (2, 512);
+        juce::MidiBuffer midi;
+        midi.addEvent (juce::MidiMessage::noteOn (1, midiNote, 0.9f), 0);
+
+        RenderResult r;
+        float prev = 0.0f;
+        int sampleIndex = 0;
+
+        for (int b = 0; b < numBlocks; ++b)
+        {
+            buf.clear();
+            proc.processBlock (buf, midi);
+            midi.clear();
+
+            for (int i = 0; i < buf.getNumSamples(); ++i, ++sampleIndex)
+            {
+                const float s = buf.getSample (0, i);
+                if (! std::isfinite (s))
+                    r.finite = false;
+                r.peak = juce::jmax (r.peak, std::abs (s));
+                if (sampleIndex >= skipSamples)
+                {
+                    if (prev <= 0.0f && s > 0.0f)
+                        ++r.crossings;
+                    r.sumAbsDiff += std::abs (s - prev);
+                    ++r.diffCount;
+                }
+                prev = s;
+            }
+        }
+        return r;
+    }
+
     float bufferPeak (const juce::AudioBuffer<float>& buffer)
     {
         float peak = 0.0f;
@@ -75,7 +124,11 @@ int main()
                                       Korv::ParamIDs::filterType, Korv::ParamIDs::filterDrive,
                                       Korv::ParamIDs::subLevel, Korv::ParamIDs::noiseLevel,
                                       Korv::ParamIDs::noiseColor, Korv::ParamIDs::glideTime,
-                                      Korv::ParamIDs::masterGain };
+                                      Korv::ParamIDs::masterGain, Korv::ParamIDs::oscLevel,
+                                      Korv::ParamIDs::fmLevel, Korv::ParamIDs::fmRatio,
+                                      Korv::ParamIDs::fmIndex, Korv::ParamIDs::fmFeedback,
+                                      Korv::ParamIDs::fmEnvAmount, Korv::ParamIDs::fmEnvDecay,
+                                      Korv::ParamIDs::filterEnvAmount, Korv::ParamIDs::filterEnvDecay };
         for (auto& id : ids)
             check (proc.parameters.getParameter (id) != nullptr,
                    "parameter exists: " + id);
@@ -164,6 +217,10 @@ int main()
                "v2 state migrates to v3 (v2 parameters restored)");
         check (std::abs (getParam (legacy2, Korv::ParamIDs::masterGain) - 0.8f) < 1.0e-3f,
                "v2 state migrates to v3 (masterGain keeps default)");
+        check (std::abs (getParam (legacy2, Korv::ParamIDs::fmLevel)) < 1.0e-3f
+                   && std::abs (getParam (legacy2, Korv::ParamIDs::filterEnvAmount)) < 1.0e-3f
+                   && std::abs (getParam (legacy2, Korv::ParamIDs::oscLevel) - 1.0f) < 1.0e-3f,
+               "old states keep v5 defaults (FM off, filter env off, osc full)");
     }
 
     // ---- 4. Audio rendering -----------------------------------------------------
@@ -384,9 +441,9 @@ int main()
         std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
         check (editor != nullptr, "editor created");
 
-        editor->setBounds (0, 0, 1180, 700);
+        editor->setBounds (0, 0, 1280, 760);
 
-        juce::Image img (juce::Image::RGB, 1180, 700, true);
+        juce::Image img (juce::Image::RGB, 1280, 760, true);
         {
             juce::Graphics g (img);
             editor->paintEntireComponent (g, false);
@@ -396,7 +453,7 @@ int main()
         // (borders #444, text #AAA, active white) above the #080808/#111111 background.
         int litPixels = 0;
         for (int y = 80; y < 108; ++y)
-            for (int x = 0; x < 1180; x += 2)
+            for (int x = 0; x < 1280; x += 2)
                 if (img.getPixelAt (x, y).getRed() > 60)
                     ++litPixels;
         check (litPixels > 100, "nav bar buttons render (lit pixels: "
@@ -440,7 +497,7 @@ int main()
             presetsNav->triggerClick();
             juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
 
-            juce::Image img2 (juce::Image::RGB, 1180, 700, true);
+            juce::Image img2 (juce::Image::RGB, 1280, 760, true);
             {
                 juce::Graphics g2 (img2);
                 editor->paintEntireComponent (g2, false);
@@ -448,7 +505,7 @@ int main()
 
             int presetPageLit = 0;
             for (int y = 130; y < 690; ++y)
-                for (int x = 0; x < 1180; x += 2)
+                for (int x = 0; x < 1280; x += 2)
                     if (img2.getPixelAt (x, y).getRed() > 60)
                         ++presetPageLit;
             check (presetPageLit > 2000, "PRESETS page renders (lit pixels: "
@@ -471,7 +528,7 @@ int main()
     {
         Korv8AudioProcessor proc;
         std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
-        editor->setBounds (0, 0, 1180, 700);
+        editor->setBounds (0, 0, 1280, 760);
 
         // Recursively find a TextButton by its label in the component tree.
         std::function<juce::TextButton* (juce::Component*, const juce::String&)> findButton =
@@ -637,6 +694,93 @@ int main()
         proc2.setStateInformation (blob.getData(), (int) blob.getSize());
         check (proc2.getPresetManager().getCurrentPresetName() == "State Test Preset",
                "preset name survives state round-trip");
+    }
+
+    // ---- 14. FM engine and filter envelope DSP ------------------------------------------
+    std::cout << "\n-- FM engine and filter envelope\n";
+    {
+        // 1. All sources muted -> silence.
+        {
+            Korv8AudioProcessor proc;
+            proc.prepareToPlay (44100.0, 512);
+            setParamValue (proc, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (proc, Korv::ParamIDs::fmLevel, 0.0f);
+            setParamValue (proc, Korv::ParamIDs::subLevel, 0.0f);
+            setParamValue (proc, Korv::ParamIDs::noiseLevel, 0.0f);
+            const auto r = renderNote (proc, 69, 20, 0);
+            check (r.peak < 1.0e-6f, "all sources muted: silent output");
+        }
+
+        // 2. FM with index 0 is a pure sine carrier at the note frequency.
+        {
+            Korv8AudioProcessor proc;
+            proc.prepareToPlay (44100.0, 512);
+            setParamValue (proc, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (proc, Korv::ParamIDs::fmLevel, 1.0f);
+            setParamValue (proc, Korv::ParamIDs::fmIndex, 0.0f);
+            // ~2 s render, analyse the last 1.5 s (skip 0.5 s attack).
+            const auto r = renderNote (proc, 69, 172, 22050);
+            const float hz = (float) r.crossings / 1.5f;
+            check (r.finite && std::abs (hz - 440.0f) < 8.0f,
+                   "FM index 0: pure sine carrier at " + juce::String (hz, 1) + " Hz (A4 = 440)");
+        }
+
+        // 3. FM sidebands: a high index with ratio 2 produces many more
+        //    zero crossings than the pure carrier (real spectral enrichment).
+        {
+            Korv8AudioProcessor proc;
+            proc.prepareToPlay (44100.0, 512);
+            setParamValue (proc, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (proc, Korv::ParamIDs::fmLevel, 1.0f);
+            setParamValue (proc, Korv::ParamIDs::fmRatio, 2.0f);
+            setParamValue (proc, Korv::ParamIDs::fmIndex, 8.0f);
+            const auto rich = renderNote (proc, 69, 172, 22050);
+
+            Korv8AudioProcessor proc2;
+            proc2.prepareToPlay (44100.0, 512);
+            setParamValue (proc2, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (proc2, Korv::ParamIDs::fmLevel, 1.0f);
+            setParamValue (proc2, Korv::ParamIDs::fmIndex, 0.0f);
+            const auto plain = renderNote (proc2, 69, 172, 22050);
+
+            check (rich.finite && rich.crossings > plain.crossings * 1.3,
+                   "FM index 8 ratio 2: sidebands enrich the spectrum (crossings "
+                   + juce::String (plain.crossings) + " -> " + juce::String (rich.crossings) + ")");
+        }
+
+        // 4. Filter envelope: bright attack that darkens. Brightness is
+        //    measured as mean absolute sample-to-sample difference (high
+        //    frequency energy), early vs late in the note.
+        {
+            auto renderBrightness = [] (float envAmount)
+            {
+                auto makeProc = [envAmount]
+                {
+                    auto proc = std::make_unique<Korv8AudioProcessor>();
+                    proc->prepareToPlay (44100.0, 512);
+                    setParamValue (*proc, Korv::ParamIDs::waveform, 0.0f); // saw
+                    setParamValue (*proc, Korv::ParamIDs::cutoff, 200.0f);
+                    setParamValue (*proc, Korv::ParamIDs::filterEnvAmount, envAmount);
+                    setParamValue (*proc, Korv::ParamIDs::filterEnvDecay, 0.05f);
+                    return proc;
+                };
+
+                // Early window: first ~35 ms. Late window: 400-511 ms.
+                auto early = renderNote (*makeProc(), 69, 3, 0);
+                auto late = renderNote (*makeProc(), 69, 44, 17640);
+
+                const float earlyBright = (float) (early.sumAbsDiff / juce::jmax (1, early.diffCount));
+                const float lateBright  = (float) (late.sumAbsDiff / juce::jmax (1, late.diffCount));
+                return earlyBright / juce::jmax (1.0e-6f, lateBright);
+            };
+
+            const float withEnv = renderBrightness (1.0f);
+            const float withoutEnv = renderBrightness (0.0f);
+            check (withEnv > 1.5f, "filter envelope opens then closes the filter (brightness ratio "
+                                   + juce::String (withEnv, 2) + ")");
+            check (withoutEnv < 1.3f, "no filter envelope: steady brightness (ratio "
+                                      + juce::String (withoutEnv, 2) + ")");
+        }
     }
 
     // ---- Summary --------------------------------------------------------------------

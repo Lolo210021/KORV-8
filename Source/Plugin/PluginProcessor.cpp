@@ -125,8 +125,13 @@ void Korv8AudioProcessor::setStateInformation (const void* data, int sizeInBytes
     // "presetCategory" root attributes (display only, no DSP impact).
     if (version < 4)
         DBG ("KORV-8: migrating state version " << version << " to version 4");
+    // Version 4 -> 5 (FM engine + filter envelope): adds optional parameters
+    // (oscLevel, fm*, filterEnv*). Defaults keep old patches sounding
+    // identical (fmLevel = 0, filterEnvAmount = 0, oscLevel = 1).
+    if (version < 5)
+        DBG ("KORV-8: migrating state version " << version << " to version 5");
     // Future migrations go here, e.g.:
-    //     if (version < 5) { ...upgrade a version-4 tree to version 5... }
+    //     if (version < 6) { ...upgrade a version-5 tree to version 6... }
     // ----------------------------------------------------------------------
 
     if (version > Korv::currentStateVersion)

@@ -8,7 +8,7 @@ dub, industrial and experimental electronic music: a hybrid synthesizer
 a hardware-inspired step sequencer with parameter locks, a modulation matrix,
 a professional effects architecture, and a complete preset/project system.
 
-**Current status: v0.4.0 — integrated preset system & browser complete.**
+**Current status: v0.5.0 — FM engine, filter envelope & 32 refined presets.**
 See [docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
 and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
 
@@ -21,20 +21,20 @@ and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
   (LP12/LP24/HP/BP) with drive, sub oscillator, white/pink noise,
   portamento.
 - **Upgrade Phase 1 — pixel UI redesign**: reusable pixel component
-  library, redesigned top bar, 8-section navigation, pixel-styled
-  SYNTH page, master gain, output metering, host tempo status.
-- **Preset system (v0.4.0)**: PresetManager with 24 curated factory
-  presets in 8 categories (Acid, Bass, Dub Techno, Funky Techno,
-  Hardgroove, Industrial, Leads, Pads), user presets saved as editable
-  XML files, integrated PRESETS page (categories, list, click-to-load,
-  PREV/NEXT, SAVE/DEL), current preset name always visible in the top
-  bar and persisted in the project state (state v4).
-- Automated test suite (**104 checks**): parameters, state round-trip and
-  v1→v4 migrations, robustness, audio rendering, polyphony, sample rates,
-  DSP accuracy/stability, master gain/metering, offscreen UI rendering,
-  end-to-end UI interaction, and the full preset workflow (every factory
-  preset loads + renders audible + is distinct; user save/load/delete;
-  navigation wrap; state persistence).
+  library, redesigned top bar, 8-section navigation, pixel-styled pages.
+- **Preset system (v0.4.0)**: PresetManager, user presets as editable XML,
+  integrated PRESETS page (categories, list, click-to-load, PREV/NEXT,
+  SAVE/DEL), current preset name always visible and persisted.
+- **FM engine + filter envelope (v0.5.0)**: 2-operator DX-style FM
+  (ratio, index, feedback, index envelope), bipolar filter envelope
+  (±4 octaves), oscillator level; new FM panel and filter-env knobs;
+  **32 curated presets** (24 refined with filter envelope + 8 FM presets:
+  bells, metallic leads, FM basses, stabs, pads), all test-verified.
+- Automated test suite (**127 checks**): parameters, state round-trip and
+  v1→v5 migrations, robustness, audio rendering, polyphony, sample rates,
+  DSP behavior (FM sidebands, filter envelope brightness, frequency
+  accuracy, filter stability), master gain/metering, offscreen UI
+  rendering, end-to-end UI interaction, full preset workflow.
 
 ## Building
 
