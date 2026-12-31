@@ -1,6 +1,7 @@
 #include "PluginEditor.h"
 #include "Core/Parameters.h"
 
+using namespace Korv::UI;
 using Korv::Theme::background;
 using Korv::Theme::panel;
 using Korv::Theme::border;
@@ -10,37 +11,43 @@ using Korv::Theme::textSecondary;
 Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     : AudioProcessorEditor (&p), processor (p)
 {
-    setLookAndFeel (&korvLookAndFeel);
+    // NOTE: setSize() is called at the END of this constructor. It triggers
+    // resized(), which lays out every child — components created after
+    // setSize() would never receive bounds (resized() only re-runs when the
+    // size actually changes).
 
-    setSize (1040, 620);
-    setResizable (true, true);
-    setResizeLimits (860, 540, 1920, 1200);
+    // ---- Top bar -------------------------------------------------------------
+    subtitleLabel.setText ("HYBRID GROOVEBOX  ·  v0.3.0", juce::dontSendNotification);
+    subtitleLabel.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+    subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
+    addAndMakeVisible (subtitleLabel);
 
-    // ---- Top bar ----------------------------------------------------------
-    titleLabel.setText ("KORV-8", juce::dontSendNotification);
-    titleLabel.setFont (juce::Font (juce::FontOptions (26.0f, juce::Font::bold)));
-    titleLabel.setColour (juce::Label::textColourId, textPrimary);
-    addAndMakeVisible (titleLabel);
+    addAndMakeVisible (statusDisplay);
 
-    statusLabel.setText ("v0.2.0  ·  PHASE 2.1: ANALOG DEPTH", juce::dontSendNotification);
-    statusLabel.setFont (juce::Font (juce::FontOptions (12.0f)));
-    statusLabel.setColour (juce::Label::textColourId, textSecondary);
-    statusLabel.setJustificationType (juce::Justification::right);
-    addAndMakeVisible (statusLabel);
+    masterLabel.setText ("MASTER", juce::dontSendNotification);
+    masterLabel.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
+    masterLabel.setColour (juce::Label::textColourId, textSecondary);
+    masterLabel.setJustificationType (juce::Justification::centred);
+    addAndMakeVisible (masterLabel);
 
-    // ---- Navigation --------------------------------------------------------
+    addAndMakeVisible (masterFader);
+    masterAttachment = std::make_unique<SliderAttachment> (processor.parameters,
+                                                           Korv::ParamIDs::masterGain,
+                                                           masterFader);
+    addAndMakeVisible (meterL);
+    addAndMakeVisible (meterR);
+
+    // ---- Navigation -------------------------------------------------------------
     const juce::StringArray pageNames { "SYNTH", "DRUMS", "SEQUENCER", "MIXER",
-                                        "FX", "MOD", "PRESETS" };
+                                        "FX", "MODULATION", "PERFORMANCE", "PRESETS" };
     for (int i = 0; i < pageNames.size(); ++i)
     {
-        auto* b = navButtons.add (new juce::TextButton (pageNames[i]));
-        b->setClickingTogglesState (true);
-        b->setRadioGroupId (101);
+        auto* b = navButtons.add (new PixelButton (pageNames[i]));
         b->onClick = [this, i] { showPage (i); };
         addAndMakeVisible (b);
     }
 
-    // ---- SYNTH page ---------------------------------------------------------
+    // ---- SYNTH page -----------------------------------------------------------------
     addAndMakeVisible (synthPage);
     synthPage.addAndMakeVisible (oscPanel);
     synthPage.addAndMakeVisible (filterPanel);
@@ -48,114 +55,153 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     synthPage.addAndMakeVisible (outputPanel);
 
     styleLabel (waveformLabel, "WAVEFORM");
-    waveformBox.addItem ("SAW", 1);
-    waveformBox.addItem ("SQUARE", 2);
-    waveformBox.addItem ("TRIANGLE", 3);
-    waveformBox.addItem ("SINE", 4);
-    synthPage.addAndMakeVisible (waveformBox);
-    waveformAttachment = std::make_unique<ComboAttachment> (processor.parameters,
-                                                            Korv::ParamIDs::waveform,
-                                                            waveformBox);
+    createChoiceButtons (waveformButtons, { "SAW", "SQR", "TRI", "SIN" },
+                         Korv::ParamIDs::waveform, synthPage);
 
     styleLabel (filterTypeLabel, "FILTER TYPE");
-    filterTypeBox.addItem ("LP 12 dB", 1);
-    filterTypeBox.addItem ("LP 24 dB", 2);
-    filterTypeBox.addItem ("HP 12 dB", 3);
-    filterTypeBox.addItem ("BP 12 dB", 4);
-    synthPage.addAndMakeVisible (filterTypeBox);
-    filterTypeAttachment = std::make_unique<ComboAttachment> (processor.parameters,
-                                                              Korv::ParamIDs::filterType,
-                                                              filterTypeBox);
+    createChoiceButtons (filterTypeButtons, { "LP12", "LP24", "HP12", "BP12" },
+                         Korv::ParamIDs::filterType, synthPage);
 
-    styleLabel (noiseColorLabel, "NOISE COLOR");
-    noiseColorBox.addItem ("WHITE", 1);
-    noiseColorBox.addItem ("PINK", 2);
-    synthPage.addAndMakeVisible (noiseColorBox);
-    noiseColorAttachment = std::make_unique<ComboAttachment> (processor.parameters,
-                                                              Korv::ParamIDs::noiseColor,
-                                                              noiseColorBox);
+    styleLabel (noiseColorLabel, "NOISE");
+    createChoiceButtons (noiseColorButtons, { "WHITE", "PINK" },
+                         Korv::ParamIDs::noiseColor, synthPage);
 
-    styleKnob (cutoffSlider,    "Cutoff",    12000.0);
-    styleKnob (resonanceSlider, "Resonance", 0.7);
-    styleKnob (driveSlider,     "Drive",     0.0);
-    styleKnob (subSlider,       "Sub",       0.0);
-    styleKnob (noiseSlider,     "Noise",     0.0);
-    styleKnob (glideSlider,     "Glide",     0.0);
-    styleKnob (attackSlider,    "Attack",    0.01);
-    styleKnob (decaySlider,     "Decay",     0.25);
-    styleKnob (sustainSlider,   "Sustain",   0.75);
-    styleKnob (releaseSlider,   "Release",   0.4);
-    styleKnob (volumeSlider,    "Volume",    0.8);
+    synthPage.addAndMakeVisible (waveformDisplay);
+    synthPage.addAndMakeVisible (envelopeDisplay);
+    synthPage.addAndMakeVisible (voiceDisplay);
 
+    styleKnob (subKnob,       "Sub",       0.0);
+    styleKnob (noiseKnob,     "Noise",     0.0);
+    styleKnob (glideKnob,     "Glide",     0.0);
+    styleKnob (cutoffKnob,    "Cutoff",    12000.0);
+    styleKnob (resonanceKnob, "Resonance", 0.7);
+    styleKnob (driveKnob,     "Drive",     0.0);
+    styleKnob (attackKnob,    "Attack",    0.01);
+    styleKnob (decayKnob,     "Decay",     0.25);
+    styleKnob (sustainKnob,   "Sustain",   0.75);
+    styleKnob (releaseKnob,   "Release",   0.4);
+    styleKnob (volumeKnob,    "Volume",    0.8);
+
+    styleLabel (subLabel,       "SUB");
+    styleLabel (noiseLabel,     "NOISE LVL");
+    styleLabel (glideLabel,     "GLIDE");
     styleLabel (cutoffLabel,    "CUTOFF");
     styleLabel (resonanceLabel, "RESONANCE");
     styleLabel (driveLabel,     "DRIVE");
-    styleLabel (subLabel,       "SUB");
-    styleLabel (noiseLabel,     "NOISE");
-    styleLabel (glideLabel,     "GLIDE");
     styleLabel (attackLabel,    "ATTACK");
     styleLabel (decayLabel,     "DECAY");
     styleLabel (sustainLabel,   "SUSTAIN");
     styleLabel (releaseLabel,   "RELEASE");
     styleLabel (volumeLabel,    "VOLUME");
 
-    cutoffAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::cutoff,      cutoffSlider);
-    resonanceAttachment = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::resonance,   resonanceSlider);
-    driveAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::filterDrive, driveSlider);
-    subAttachment       = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::subLevel,    subSlider);
-    noiseAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::noiseLevel,  noiseSlider);
-    glideAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::glideTime,   glideSlider);
-    attackAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::attack,      attackSlider);
-    decayAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::decay,       decaySlider);
-    sustainAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::sustain,     sustainSlider);
-    releaseAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::release,     releaseSlider);
-    volumeAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::volume,      volumeSlider);
+    subAttachment       = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::subLevel,    subKnob);
+    noiseAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::noiseLevel,  noiseKnob);
+    glideAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::glideTime,   glideKnob);
+    cutoffAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::cutoff,      cutoffKnob);
+    resonanceAttachment = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::resonance,   resonanceKnob);
+    driveAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::filterDrive, driveKnob);
+    attackAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::attack,      attackKnob);
+    decayAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::decay,       decayKnob);
+    sustainAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::sustain,     sustainKnob);
+    releaseAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::release,     releaseKnob);
+    volumeAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::volume,      volumeKnob);
 
-    voiceCountLabel.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
-    voiceCountLabel.setColour (juce::Label::textColourId, textPrimary);
-    voiceCountLabel.setJustificationType (juce::Justification::centred);
-    synthPage.addAndMakeVisible (voiceCountLabel);
+    // ---- Placeholder for not-yet-implemented pages -----------------------------------
+    addAndMakeVisible (placeholderPanel);
+    addAndMakeVisible (placeholderDisplay);
 
-    // ---- Placeholder for not-yet-implemented pages --------------------------
-    placeholderLabel.setFont (juce::Font (juce::FontOptions (16.0f)));
-    placeholderLabel.setColour (juce::Label::textColourId, textSecondary);
-    placeholderLabel.setJustificationType (juce::Justification::centred);
-    addAndMakeVisible (placeholderLabel);
+    // All components exist now: setSize() triggers the first full layout.
+    setResizable (true, true);
+    setResizeLimits (980, 620, 1920, 1200);
+    setSize (1180, 700);
 
     showPage (0);
-    startTimer (100);
+    startTimer (66); // ~15 Hz UI feedback
 }
 
 Korv8AudioProcessorEditor::~Korv8AudioProcessorEditor()
 {
     stopTimer();
-    setLookAndFeel (nullptr);
 }
 
 void Korv8AudioProcessorEditor::styleLabel (juce::Label& l, const juce::String& text)
 {
     l.setText (text, juce::dontSendNotification);
-    l.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+    l.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
     l.setColour (juce::Label::textColourId, textSecondary);
     l.setJustificationType (juce::Justification::centred);
     synthPage.addAndMakeVisible (l);
 }
 
-void Korv8AudioProcessorEditor::styleKnob (juce::Slider& s, const juce::String& name,
+void Korv8AudioProcessorEditor::styleKnob (PixelKnob& k, const juce::String& name,
                                            double defaultValue)
 {
-    s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 18);
-    s.setName (name);
-    s.setDoubleClickReturnValue (true, defaultValue);
-    synthPage.addAndMakeVisible (s);
+    k.setName (name);
+    k.setDefaultValue (defaultValue);
+    synthPage.addAndMakeVisible (k);
+}
+
+void Korv8AudioProcessorEditor::createChoiceButtons (juce::OwnedArray<PixelButton>& group,
+                                                     const juce::StringArray& labels,
+                                                     const juce::String& paramID,
+                                                     juce::Component& parent)
+{
+    const int n = labels.size();
+    for (int i = 0; i < n; ++i)
+    {
+        auto* b = group.add (new PixelButton (labels[i]));
+        b->onClick = [this, i, n, paramID]
+        {
+            // Choice parameters are normalized as index / (count - 1).
+            if (auto* param = processor.parameters.getParameter (paramID))
+                param->setValueNotifyingHost (n > 1 ? (float) i / (float) (n - 1) : 0.0f);
+        };
+        parent.addAndMakeVisible (b);
+    }
+}
+
+void Korv8AudioProcessorEditor::updateChoiceGroup (juce::OwnedArray<PixelButton>& group,
+                                                   const juce::String& paramID)
+{
+    auto* param = processor.parameters.getParameter (paramID);
+    if (param == nullptr)
+        return;
+
+    const int n = group.size();
+    const int index = n > 1 ? (int) std::round (param->getValue() * (float) (n - 1)) : 0;
+    for (int i = 0; i < n; ++i)
+        group[i]->setToggleState (i == index, juce::dontSendNotification);
 }
 
 void Korv8AudioProcessorEditor::timerCallback()
 {
-    voiceCountLabel.setText ("VOICES  " + juce::String (processor.getActiveVoiceCount())
-                                 + " / " + juce::String (Korv::SynthEngine::maxVoices),
-                             juce::dontSendNotification);
+    // Host tempo / transport status (real values from the audio thread).
+    const double bpm = processor.getHostBpm();
+    const bool playing = processor.isHostPlaying();
+    const int voices = processor.getActiveVoiceCount();
+
+    statusDisplay.setMainText (bpm > 0.0 ? juce::String (bpm, 1) : "--.-", 3);
+    statusDisplay.setSubText ((bpm > 0.0 ? (playing ? "HOST SYNC · PLAYING" : "HOST SYNC · STOPPED")
+                                         : "NO HOST CLOCK")
+                              + juce::String ("  ·  VOICES ") + juce::String (voices) + "/16");
+
+    // Master output meters (real measured peaks).
+    meterL.setLevel (processor.getOutputPeak (0));
+    meterR.setLevel (processor.getOutputPeak (1));
+
+    // Synth page feedback.
+    const auto& params = processor.parameters;
+    waveformDisplay.setWaveformType ((int) params.getRawParameterValue (Korv::ParamIDs::waveform)->load());
+    envelopeDisplay.setADSR (params.getRawParameterValue (Korv::ParamIDs::attack)->load(),
+                             params.getRawParameterValue (Korv::ParamIDs::decay)->load(),
+                             params.getRawParameterValue (Korv::ParamIDs::sustain)->load(),
+                             params.getRawParameterValue (Korv::ParamIDs::release)->load());
+    voiceDisplay.setMainText (juce::String (voices), 3);
+    voiceDisplay.setSubText ("VOICES / 16");
+
+    updateChoiceGroup (waveformButtons, Korv::ParamIDs::waveform);
+    updateChoiceGroup (filterTypeButtons, Korv::ParamIDs::filterType);
+    updateChoiceGroup (noiseColorButtons, Korv::ParamIDs::noiseColor);
 }
 
 void Korv8AudioProcessorEditor::showPage (int index)
@@ -167,20 +213,26 @@ void Korv8AudioProcessorEditor::showPage (int index)
 
     const bool isSynth = (index == 0);
     synthPage.setVisible (isSynth);
-    placeholderLabel.setVisible (! isSynth);
+    placeholderPanel.setVisible (! isSynth);
+    placeholderDisplay.setVisible (! isSynth);
 
     if (! isSynth)
     {
-        static const char* pageDescriptions[] = {
-            "",
-            "DRUM ENGINE — 8 tracks, synthesis + sampler  ·  planned: Phase 4–5",
-            "STEP SEQUENCER — 16/32/64 steps, parameter locks, probability, swing  ·  planned: Phase 6",
-            "MIXER — 9 channels, drum/synth/master buses  ·  planned: Phase 7",
-            "EFFECTS — distortion, saturation, delay, reverb, modulation  ·  planned: Phase 7",
-            "MODULATION MATRIX — 3 LFOs, envelopes, sources × destinations  ·  planned: Phase 3",
-            "PRESET MANAGER — factory + user presets, categories  ·  planned: Phase 9",
+        static const char* pageNames[] = {
+            "", "DRUMS", "SEQUENCER", "MIXER", "FX", "MODULATION", "PERFORMANCE", "PRESETS"
         };
-        placeholderLabel.setText (pageDescriptions[index], juce::dontSendNotification);
+        static const char* pagePhases[] = {
+            "",
+            "DRUM ENGINE · 8 TRACKS · PLANNED: PHASE 2",
+            "STEP SEQUENCER · P-LOCKS · PLANNED: PHASE 4",
+            "MIXER · 9 CHANNELS · PLANNED: PHASE 6",
+            "EFFECTS · DELAY/REVERB/DISTORTION · PLANNED: PHASE 6",
+            "MODULATION MATRIX · LFOs · PLANNED: PHASE 3/6",
+            "PERFORMANCE MACROS · SONG MODE · PLANNED: PHASE 7",
+            "PRESET LIBRARY · PLANNED: PHASE 3"
+        };
+        placeholderDisplay.setMainText (pageNames[index], 4);
+        placeholderDisplay.setSubText (pagePhases[index]);
     }
 
     for (int i = 0; i < navButtons.size(); ++i)
@@ -191,54 +243,59 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
 {
     g.fillAll (background);
 
-    // Top bar
+    // ---- Top bar ---------------------------------------------------------------
+    auto topBar = getLocalBounds().removeFromTop (76);
     g.setColour (panel);
-    g.fillRect (0, 0, getWidth(), 48);
+    g.fillRect (topBar);
     g.setColour (border);
-    g.drawLine (0.0f, 48.0f, (float) getWidth(), 48.0f);
+    g.drawLine (0.0f, 76.0f, (float) getWidth(), 76.0f);
 
-    // Pixel logo mark: 3x7 white squares forming a "K" pixel glyph.
-    g.setColour (textPrimary);
-    const int px = 3, ox = 18, oy = 15;
-    const bool glyph[7][3] = {
-        { true,  false, true  },
-        { true,  true,  false },
-        { true,  true,  false },
-        { true,  true,  true  },
-        { true,  true,  false },
-        { true,  true,  false },
-        { true,  false, true  },
-    };
-    for (int row = 0; row < 7; ++row)
-        for (int col = 0; col < 3; ++col)
-            if (glyph[row][col])
-                g.fillRect (ox + col * (px + 1), oy + row * (px + 1), px, px);
+    // Pixel-font logo.
+    PixelFont::drawText (g, "KORV-8", 22, 16, 4, textPrimary);
 
-    // Navigation bar
+    // Pixel decoration: small square glyph next to the logo.
+    g.setColour (textSecondary);
+    for (int i = 0; i < 4; ++i)
+        g.fillRect (22 + i * 8, 48, 5, 5);
+
+    // ---- Navigation bar -----------------------------------------------------------
+    auto navBar = getLocalBounds().removeFromTop (76 + 36).removeFromBottom (36);
     g.setColour (panel);
-    g.fillRect (0, 48, getWidth(), 34);
+    g.fillRect (navBar);
     g.setColour (border);
-    g.drawLine (0.0f, 82.0f, (float) getWidth(), 82.0f);
+    g.drawLine (0.0f, 112.0f, (float) getWidth(), 112.0f);
 }
 
 void Korv8AudioProcessorEditor::resized()
 {
     auto area = getLocalBounds();
 
-    auto topBar = area.removeFromTop (48);
-    titleLabel.setBounds (topBar.removeFromLeft (250).withTrimmedLeft (46).withHeight (48));
-    statusLabel.setBounds (topBar.reduced (16, 0));
+    // ---- Top bar -------------------------------------------------------------------
+    auto topBar = area.removeFromTop (76);
+    subtitleLabel.setBounds (22, 52, 260, 16);
+    statusDisplay.setBounds (300, 10, 320, 56);
 
-    auto navBar = area.removeFromTop (34);
+    auto right = topBar.removeFromRight (360).reduced (12, 10);
+    meterR.setBounds (right.removeFromRight (14));
+    right.removeFromRight (6);
+    meterL.setBounds (right.removeFromRight (14));
+    right.removeFromRight (14);
+    masterFader.setBounds (right.removeFromBottom (26));
+    masterLabel.setBounds (right);
+
+    // ---- Navigation ------------------------------------------------------------------
+    auto navBar = area.removeFromTop (36);
     const int navWidth = navBar.getWidth() / juce::jmax (1, navButtons.size());
     for (auto* b : navButtons)
-        b->setBounds (navBar.removeFromLeft (navWidth).reduced (2, 4));
+        b->setBounds (navBar.removeFromLeft (navWidth).reduced (3, 5));
 
+    // ---- Content -----------------------------------------------------------------------
     auto content = area.reduced (14);
     synthPage.setBounds (content);
-    placeholderLabel.setBounds (content);
+    placeholderPanel.setBounds (content);
+    placeholderDisplay.setBounds (content.reduced (40, 120));
 
-    // ---- SYNTH page layout --------------------------------------------------
+    // ---- SYNTH page layout ----------------------------------------------------------------
     auto sp = synthPage.getLocalBounds();
     constexpr int gap = 10;
 
@@ -246,9 +303,9 @@ void Korv8AudioProcessorEditor::resized()
     sp.removeFromTop (gap);
     auto bottomRow = sp;
 
-    auto oscR = topRow.removeFromLeft ((topRow.getWidth() - 2 * gap) * 2 / 5);
+    auto oscR = topRow.removeFromLeft ((topRow.getWidth() - 2 * gap) * 42 / 100);
     topRow.removeFromLeft (gap);
-    auto filterR = topRow.removeFromLeft ((topRow.getWidth() - gap) / 2);
+    auto filterR = topRow.removeFromLeft ((topRow.getWidth() - gap) * 58 / 100);
     topRow.removeFromLeft (gap);
     auto outputR = topRow;
 
@@ -257,70 +314,80 @@ void Korv8AudioProcessorEditor::resized()
     outputPanel.setBounds (outputR);
     envPanel.setBounds (bottomRow);
 
-    auto placeKnob = [] (juce::Rectangle<int> cell, juce::Label& label, juce::Slider& slider)
+    auto placeKnob = [] (juce::Rectangle<int> cell, juce::Label& label, PixelKnob& knob)
     {
-        label.setBounds (cell.removeFromTop (16));
-        slider.setBounds (cell.reduced (4, 2));
+        label.setBounds (cell.removeFromTop (14));
+        knob.setBounds (cell.reduced (2, 1));
     };
 
-    auto placeCombo = [] (juce::Rectangle<int> cell, juce::Label& label, juce::ComboBox& box)
+    auto placeButtonRow = [] (juce::Rectangle<int> cell, juce::Label& label,
+                              juce::OwnedArray<PixelButton>& group, int rowHeight = 24)
     {
-        label.setBounds (cell.removeFromTop (16));
+        label.setBounds (cell.removeFromTop (14));
         cell.removeFromTop (2);
-        box.setBounds (cell.removeFromTop (26));
+        auto row = cell.removeFromTop (rowHeight);
+        const int w = row.getWidth() / juce::jmax (1, group.size());
+        for (auto* b : group)
+            b->setBounds (row.removeFromLeft (w).reduced (2, 0));
     };
 
-    // Oscillator panel: waveform combo, then SUB / NOISE / GLIDE knobs,
-    // then the noise color combo.
+    // Oscillator panel
     {
-        auto r = oscR.reduced (14);
-        r.removeFromTop (26); // caption
-        placeCombo (r.removeFromTop (46), waveformLabel, waveformBox);
+        auto r = oscR.reduced (12);
+        r.removeFromTop (24); // caption
+        placeButtonRow (r.removeFromTop (42), waveformLabel, waveformButtons);
+        r.removeFromTop (6);
+        waveformDisplay.setBounds (r.removeFromTop (72));
         r.removeFromTop (8);
 
-        auto knobs = r.removeFromTop (r.getHeight() - 52);
+        auto knobs = r.removeFromTop (r.getHeight() - 46);
         const int cellW = knobs.getWidth() / 3;
-        placeKnob (knobs.removeFromLeft (cellW), subLabel, subSlider);
-        placeKnob (knobs.removeFromLeft (cellW), noiseLabel, noiseSlider);
-        placeKnob (knobs, glideLabel, glideSlider);
+        placeKnob (knobs.removeFromLeft (cellW), subLabel, subKnob);
+        placeKnob (knobs.removeFromLeft (cellW), noiseLabel, noiseKnob);
+        placeKnob (knobs, glideLabel, glideKnob);
 
         r.removeFromTop (4);
-        placeCombo (r, noiseColorLabel, noiseColorBox);
+        placeButtonRow (r, noiseColorLabel, noiseColorButtons, 22);
     }
 
-    // Filter panel: type combo, then CUTOFF / RESONANCE / DRIVE knobs.
+    // Filter panel
     {
-        auto r = filterR.reduced (14);
-        r.removeFromTop (26);
-        placeCombo (r.removeFromTop (46), filterTypeLabel, filterTypeBox);
-        r.removeFromTop (8);
+        auto r = filterR.reduced (12);
+        r.removeFromTop (24);
+        placeButtonRow (r.removeFromTop (42), filterTypeLabel, filterTypeButtons);
+        r.removeFromTop (10);
 
         const int cellW = r.getWidth() / 3;
-        placeKnob (r.removeFromLeft (cellW), cutoffLabel, cutoffSlider);
-        placeKnob (r.removeFromLeft (cellW), resonanceLabel, resonanceSlider);
-        placeKnob (r, driveLabel, driveSlider);
+        placeKnob (r.removeFromLeft (cellW), cutoffLabel, cutoffKnob);
+        placeKnob (r.removeFromLeft (cellW), resonanceLabel, resonanceKnob);
+        placeKnob (r, driveLabel, driveKnob);
     }
 
     // Output panel
     {
-        auto r = outputR.reduced (14);
-        r.removeFromTop (26);
-        auto knobCell = r.removeFromTop (r.getHeight() - 26);
-        placeKnob (knobCell, volumeLabel, volumeSlider);
-        voiceCountLabel.setBounds (r);
+        auto r = outputR.reduced (12);
+        r.removeFromTop (24);
+        auto knobCell = r.removeFromTop (r.getHeight() - 74);
+        placeKnob (knobCell, volumeLabel, volumeKnob);
+        r.removeFromTop (6);
+        voiceDisplay.setBounds (r);
     }
 
-    // Envelope panel
+    // Envelope panel: 4 knobs + envelope display
     {
-        auto r = bottomRow.reduced (14);
-        r.removeFromTop (26);
+        auto r = bottomRow.reduced (12);
+        r.removeFromTop (24);
+        auto displayR = r.removeFromRight (r.getWidth() * 32 / 100);
+        r.removeFromRight (gap);
+        envelopeDisplay.setBounds (displayR);
+
         const int cellW = (r.getWidth() - 3 * gap) / 4;
-        placeKnob (r.removeFromLeft (cellW), attackLabel, attackSlider);
+        placeKnob (r.removeFromLeft (cellW), attackLabel, attackKnob);
         r.removeFromLeft (gap);
-        placeKnob (r.removeFromLeft (cellW), decayLabel, decaySlider);
+        placeKnob (r.removeFromLeft (cellW), decayLabel, decayKnob);
         r.removeFromLeft (gap);
-        placeKnob (r.removeFromLeft (cellW), sustainLabel, sustainSlider);
+        placeKnob (r.removeFromLeft (cellW), sustainLabel, sustainKnob);
         r.removeFromLeft (gap);
-        placeKnob (r, releaseLabel, releaseSlider);
+        placeKnob (r, releaseLabel, releaseKnob);
     }
 }

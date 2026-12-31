@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(KORV-8 VERSION 0.2.0 LANGUAGES C CXX)
+project(KORV-8 VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -78,6 +78,7 @@ target_compile_features(KORV-8-Tests PRIVATE cxx_std_20)
 target_compile_definitions(KORV-8-Tests PRIVATE
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
+    JUCE_MODAL_LOOPS_PERMITTED=1 # allows runDispatchLoopUntil in UI interaction tests
 )
 target_link_libraries(KORV-8-Tests PRIVATE
     KORV-8

@@ -72,6 +72,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         NormalisableRange<float> (0.0f, 1.0f, 0.001f, 0.5f), 0.0f,
         AudioParameterFloatAttributes().withLabel ("s")));
 
+    // ---- State version 3 (UI redesign) ---------------------------------------
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::masterGain, 3 }, "Master",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.8f));
+
     return { params.begin(), params.end() };
 }
 

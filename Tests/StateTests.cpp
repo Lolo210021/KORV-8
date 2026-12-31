@@ -9,6 +9,7 @@
 
 #include <JuceHeader.h>
 #include "Plugin/PluginProcessor.h"
+#include "Plugin/PluginEditor.h"
 #include "Core/Parameters.h"
 
 namespace
@@ -73,7 +74,8 @@ int main()
                                       Korv::ParamIDs::release, Korv::ParamIDs::volume,
                                       Korv::ParamIDs::filterType, Korv::ParamIDs::filterDrive,
                                       Korv::ParamIDs::subLevel, Korv::ParamIDs::noiseLevel,
-                                      Korv::ParamIDs::noiseColor, Korv::ParamIDs::glideTime };
+                                      Korv::ParamIDs::noiseColor, Korv::ParamIDs::glideTime,
+                                      Korv::ParamIDs::masterGain };
         for (auto& id : ids)
             check (proc.parameters.getParameter (id) != nullptr,
                    "parameter exists: " + id);
@@ -147,6 +149,21 @@ int main()
         check (std::abs (getParam (legacy, Korv::ParamIDs::filterType)) < 1.0e-3f
                    && std::abs (getParam (legacy, Korv::ParamIDs::glideTime)) < 1.0e-3f,
                "v1 state migrates to v2 (new parameters keep defaults)");
+
+        // A version-2 state (before masterGain existed) must load with
+        // masterGain at its default.
+        Korv8AudioProcessor legacy2;
+        const char* v2State =
+            "<KORV8-STATE version=\"2\"><PARAMETERS>"
+            "<PARAM id=\"cutoff\" value=\"800\"/>"
+            "<PARAM id=\"glideTime\" value=\"0.2\"/>"
+            "</PARAMETERS></KORV8-STATE>";
+        legacy2.setStateInformation (v2State, (int) std::strlen (v2State));
+        check (std::abs (getParam (legacy2, Korv::ParamIDs::cutoff) - 800.0f) < 1.0f
+                   && std::abs (getParam (legacy2, Korv::ParamIDs::glideTime) - 0.2f) < 1.0e-3f,
+               "v2 state migrates to v3 (v2 parameters restored)");
+        check (std::abs (getParam (legacy2, Korv::ParamIDs::masterGain) - 0.8f) < 1.0e-3f,
+               "v2 state migrates to v3 (masterGain keeps default)");
     }
 
     // ---- 4. Audio rendering -----------------------------------------------------
@@ -309,6 +326,151 @@ int main()
 
         check (bufferIsFinite (buffer) && bufferPeak (buffer) > 0.001f,
                "sub oscillator + pink noise render audible, finite output");
+    }
+
+    // ---- 10. Master gain and output metering ----------------------------------------
+    std::cout << "\n-- Master gain and metering\n";
+    {
+        Korv8AudioProcessor proc;
+        proc.prepareToPlay (44100.0, 512);
+
+        juce::AudioBuffer<float> buffer (2, 512);
+        juce::MidiBuffer midi;
+        midi.addEvent (juce::MidiMessage::noteOn (1, 60, 0.8f), 0);
+
+        // Master at maximum: signal present, meter reads a real peak.
+        setParamNormalized (proc, Korv::ParamIDs::masterGain, 1.0f);
+        proc.processBlock (buffer, midi);
+        const float peakFull = bufferPeak (buffer);
+        check (peakFull > 0.001f, "master gain 1.0: audible output");
+        check (proc.getOutputPeak (0) > 0.001f && proc.getOutputPeak (1) > 0.001f,
+               "output metering reports real peaks on both channels");
+
+        // Master at zero: complete silence.
+        setParamNormalized (proc, Korv::ParamIDs::masterGain, 0.0f);
+        buffer.clear();
+        proc.processBlock (buffer, midi);
+        check (bufferPeak (buffer) < 1.0e-6f, "master gain 0.0: silent output");
+        check (proc.getOutputPeak (0) < 1.0e-6f, "metering follows master gain");
+    }
+
+    // ---- 11. UI render smoke test (offscreen) ------------------------------------------
+    std::cout << "\n-- UI render (offscreen)\n";
+    {
+        // Minimal PixelButton check: the reusable component renders offscreen.
+        {
+            juce::Component parent;
+            parent.setBounds (0, 0, 200, 100);
+            auto* b = new Korv::UI::PixelButton ("TEST");
+            parent.addAndMakeVisible (b);
+            b->setBounds (10, 10, 80, 30);
+
+            juce::Image img2 (juce::Image::RGB, 200, 100, true);
+            {
+                juce::Graphics g2 (img2);
+                parent.paintEntireComponent (g2, false);
+            }
+
+            int lit = 0;
+            for (int y = 10; y < 40; ++y)
+                for (int x = 10; x < 90; ++x)
+                    if (img2.getPixelAt (x, y).getRed() > 60)
+                        ++lit;
+            check (lit > 50, "PixelButton component renders offscreen (lit pixels: "
+                             + juce::String (lit) + ")");
+        }
+
+        Korv8AudioProcessor proc;
+        std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
+        check (editor != nullptr, "editor created");
+
+        editor->setBounds (0, 0, 1180, 700);
+
+        juce::Image img (juce::Image::RGB, 1180, 700, true);
+        {
+            juce::Graphics g (img);
+            editor->paintEntireComponent (g, false);
+        }
+
+        // The nav bar strip (y 76..112) must contain painted button pixels
+        // (borders #444, text #AAA, active white) above the #080808/#111111 background.
+        int litPixels = 0;
+        for (int y = 80; y < 108; ++y)
+            for (int x = 0; x < 1180; x += 2)
+                if (img.getPixelAt (x, y).getRed() > 60)
+                    ++litPixels;
+        check (litPixels > 100, "nav bar buttons render (lit pixels: "
+                                 + juce::String (litPixels) + ")");
+
+        // The oscillator panel must contain the waveform display and knobs.
+        int oscLit = 0;
+        for (int y = 130; y < 420; ++y)
+            for (int x = 20; x < 500; x += 2)
+                if (img.getPixelAt (x, y).getRed() > 60)
+                    ++oscLit;
+        check (oscLit > 500, "synth page controls render (lit pixels: "
+                             + juce::String (oscLit) + ")");
+
+        // Save a render for visual inspection.
+        juce::File out ("/tmp/korv_editor_render.png");
+        out.deleteFile();
+        juce::FileOutputStream stream (out);
+        juce::PNGImageFormat fmt;
+        check (stream.openedOk() && fmt.writeImageToStream (img, stream),
+               "editor render saved to /tmp/korv_editor_render.png");
+    }
+
+    // ---- 12. End-to-end UI interaction ---------------------------------------------------
+    std::cout << "\n-- UI interaction (button -> parameter)\n";
+    {
+        Korv8AudioProcessor proc;
+        std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
+        editor->setBounds (0, 0, 1180, 700);
+
+        // Recursively find a TextButton by its label in the component tree.
+        std::function<juce::TextButton* (juce::Component*, const juce::String&)> findButton =
+            [&] (juce::Component* c, const juce::String& text) -> juce::TextButton*
+        {
+            for (int i = 0; i < c->getNumChildComponents(); ++i)
+            {
+                auto* child = c->getChildComponent (i);
+                if (auto* tb = dynamic_cast<juce::TextButton*> (child))
+                    if (tb->getButtonText() == text)
+                        return tb;
+                if (auto* found = findButton (child, text))
+                    return found;
+            }
+            return nullptr;
+        };
+
+        if (auto* sqr = findButton (editor.get(), "SQR"))
+        {
+            const float before = getParam (proc, Korv::ParamIDs::waveform);
+            sqr->triggerClick();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+            const float after = getParam (proc, Korv::ParamIDs::waveform);
+            check (std::abs (after - before) > 0.01f,
+                   "clicking the SQR pixel button changes the waveform parameter ("
+                   + juce::String (before, 2) + " -> " + juce::String (after, 2) + ")");
+        }
+        else
+        {
+            check (false, "SQR button found in the editor component tree");
+        }
+
+        if (auto* lp24 = findButton (editor.get(), "LP24"))
+        {
+            lp24->triggerClick();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+            // Choice parameters expose the raw option index as their value.
+            check (std::abs (getParam (proc, Korv::ParamIDs::filterType) - 1.0f) < 0.01f,
+                   "clicking LP24 selects filter type index 1 (raw value "
+                   + juce::String (getParam (proc, Korv::ParamIDs::filterType), 2) + ")");
+        }
+        else
+        {
+            check (false, "LP24 button found in the editor component tree");
+        }
     }
 
     // ---- Summary --------------------------------------------------------------------

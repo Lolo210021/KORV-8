@@ -33,10 +33,26 @@ public:
 
     int getActiveVoiceCount() const { return engine.getActiveVoiceCount(); }
 
+    // ---- Real-time feedback for the UI (lock-free atomics) -------------------
+    /** Peak of the last rendered block per channel (0..1). */
+    float getOutputPeak (int channel) const
+    {
+        return channel == 0 ? peakL.load() : peakR.load();
+    }
+
+    /** Host tempo from the play head (0 when the host provides none). */
+    double getHostBpm() const { return hostBpm.load(); }
+    bool isHostPlaying() const { return hostPlaying.load(); }
+
     juce::AudioProcessorValueTreeState parameters;
 
 private:
     Korv::SynthEngine engine;
+
+    std::atomic<float>& masterGain; // bound to the APVTS raw value in the ctor
+    std::atomic<float> peakL { 0.0f }, peakR { 0.0f };
+    std::atomic<double> hostBpm { 0.0 };
+    std::atomic<bool> hostPlaying { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Korv8AudioProcessor)
 };

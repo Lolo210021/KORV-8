@@ -1,0 +1,125 @@
+#pragma once
+
+#include <JuceHeader.h>
+#include "../Theme.h"
+
+namespace Korv::UI
+{
+
+/**
+    PixelStepButton — sequencer step control (used by the SEQUENCER page,
+    Phase 4). Square pixel button with distinct visual states:
+      - inactive / active (white fill with black pixel glyph)
+      - accent (double border)
+      - currently playing (animated outer frame)
+      - selected (white frame)
+      - parameter-lock present (corner dot)
+      - probability < 100% (corner marker)
+
+    Pure component: the sequencer engine owns the state; this class only
+    renders it and reports clicks via onClick.
+*/
+class PixelStepButton final : public juce::Component
+{
+public:
+    PixelStepButton()
+    {
+        setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    }
+
+    void setActive (bool b) { active = b; repaint(); }
+    void setAccent (bool b) { accent = b; repaint(); }
+    void setPlaying (bool b) { playing = b; repaint(); }
+    void setSelected (bool b) { selected = b; repaint(); }
+    void setHasParameterLocks (bool b) { hasLocks = b; repaint(); }
+    void setProbability (float p) { probability = juce::jlimit (0.0f, 1.0f, p); repaint(); }
+    void setStepNumber (int n) { stepNumber = n; repaint(); }
+
+    std::function<void()> onClick;
+
+    void paint (juce::Graphics& g) override
+    {
+        auto bounds = getLocalBounds().reduced (1);
+
+        // Base fill.
+        g.setColour (active ? Theme::active : Theme::panelAlt);
+        g.fillRect (bounds);
+
+        // Border: selected > playing > accent > default.
+        if (selected)
+        {
+            g.setColour (Theme::active);
+            g.drawRect (bounds, 2);
+        }
+        else if (playing)
+        {
+            g.setColour (Theme::active);
+            g.drawRect (bounds.reduced (2), 2);
+            g.setColour (Theme::border);
+            g.drawRect (bounds, 1);
+        }
+        else if (accent)
+        {
+            g.setColour (active ? Theme::activeInvert : Theme::active);
+            g.drawRect (bounds.reduced (2), 1);
+            g.setColour (Theme::border);
+            g.drawRect (bounds, 1);
+        }
+        else
+        {
+            g.setColour (Theme::border);
+            g.drawRect (bounds, 1);
+        }
+
+        const auto fg = active ? Theme::activeInvert : Theme::textSecondary;
+
+        // Step number (pixel font, small).
+        if (stepNumber > 0)
+        {
+            g.setColour (fg);
+            g.setFont (juce::Font (juce::FontOptions (9.0f)));
+            g.drawText (juce::String (stepNumber), bounds.reduced (3),
+                        juce::Justification::topLeft, false);
+        }
+
+        // Active glyph: black pixel square pattern in the centre.
+        if (active)
+        {
+            g.setColour (Theme::activeInvert);
+            const auto c = bounds.getCentre();
+            g.fillRect (c.x - 5, c.y - 5, 4, 4);
+            g.fillRect (c.x + 1, c.y - 5, 4, 4);
+            g.fillRect (c.x - 5, c.y + 1, 4, 4);
+            g.fillRect (c.x + 1, c.y + 1, 4, 4);
+        }
+
+        // Parameter-lock indicator: corner dot.
+        if (hasLocks)
+        {
+            g.setColour (active ? Theme::activeInvert : Theme::active);
+            g.fillRect (bounds.getRight() - 7, bounds.getY() + 3, 4, 4);
+        }
+
+        // Probability marker: corner tick when < 100%.
+        if (probability < 0.999f)
+        {
+            g.setColour (active ? Theme::activeInvert : Theme::textSecondary);
+            g.fillRect (bounds.getX() + 3, bounds.getBottom() - 7, 4, 4);
+        }
+    }
+
+    void mouseDown (const juce::MouseEvent&) override
+    {
+        if (onClick != nullptr)
+            onClick();
+    }
+
+private:
+    bool active = false, accent = false, playing = false, selected = false, hasLocks = false;
+    float probability = 1.0f;
+    int stepNumber = 0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PixelStepButton)
+};
+
+} // namespace Korv::UI

@@ -8,24 +8,31 @@ dub, industrial and experimental electronic music: a hybrid synthesizer
 a hardware-inspired step sequencer with parameter locks, a modulation matrix,
 a professional effects architecture, and a complete preset/project system.
 
-**Current status: Phase 2 part 1 (Analog synthesis depth) complete.**
+**Current status: v0.3.0 — pixel UI redesign (upgrade Phase 1) complete.**
 See [docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
 and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
 
 ## Implemented so far
 
-- **Phase 1 — core foundation**: plugin processor, APVTS parameter
-  architecture (stable versioned IDs), versioned XML state with migration
-  pipeline, RT-safe 16-voice engine, monochrome UI shell with page
-  navigation, automated tests, AU/VST3/Standalone builds.
+- **Phase 1 — core foundation**: processor, APVTS parameters, versioned
+  XML state with migration pipeline, RT-safe 16-voice engine, tests,
+  AU/VST3/Standalone builds.
 - **Phase 2.1 — analog depth**: band-limited triangle, multimode filter
   (LP12/LP24/HP/BP) with drive, sub oscillator, white/pink noise,
-  portamento. State format v2 with v1→v2 migration.
-- Automated test suite (43 checks): parameters, state round-trip and
-  migration, state robustness, audio rendering, polyphony, sample rates,
-  oscillator frequency accuracy, filter stability.
-- AU validated with `auval` (validation succeeded), VST3 bundle verified,
-  Standalone smoke-tested. All bundles ad-hoc signed for Apple Silicon.
+  portamento.
+- **Upgrade Phase 1 — pixel UI redesign**: reusable pixel component
+  library (PixelKnob/Button/Fader/Meter/Waveform/Envelope/Display/Panel/
+  StepButton/TrackSelector + 3x5 PixelFont), redesigned top bar (pixel
+  logo, host BPM/sync display, master fader, real output meters),
+  8-section navigation, fully pixel-styled SYNTH page with two-way bound
+  button groups and live waveform/envelope displays. New real backing:
+  master gain parameter (state v3), output metering, host tempo status.
+- Automated test suite (**57 checks**): parameters, state round-trip and
+  v1→v2→v3 migrations, robustness, audio rendering, polyphony, sample
+  rates, DSP accuracy/stability, master gain/metering, offscreen UI
+  rendering, end-to-end button→parameter interaction.
+- AU validated with `auval`, VST3 bundle verified, Standalone
+  smoke-tested and visually verified. Bundles ad-hoc signed.
 
 ## Building
 

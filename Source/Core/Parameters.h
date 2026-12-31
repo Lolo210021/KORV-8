@@ -29,6 +29,9 @@ namespace ParamIDs
     inline const juce::String noiseLevel { "noiseLevel" };
     inline const juce::String noiseColor { "noiseColor" };
     inline const juce::String glideTime  { "glideTime"  };
+
+    // Added in state version 3 (UI redesign)
+    inline const juce::String masterGain { "masterGain" };
 }
 
 /** Version of the serialized plugin state written by getStateInformation().
@@ -38,8 +41,10 @@ namespace ParamIDs
     v1: initial 8 parameters.
     v2: adds filterType, filterDrive, subLevel, noiseLevel, noiseColor,
         glideTime. v1 states load unchanged: missing parameters keep their
-        default values (no data transformation required). */
-constexpr int currentStateVersion = 2;
+        default values (no data transformation required).
+    v3: adds masterGain. v2 states load unchanged (same optional-child
+        mechanism). */
+constexpr int currentStateVersion = 3;
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 

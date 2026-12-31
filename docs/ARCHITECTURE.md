@@ -7,17 +7,22 @@ KORV-8/
 ├── CMakeLists.txt          # Plugin (AU/VST3/Standalone) + test console app
 ├── Source/
 │   ├── Plugin/
-│   │   ├── PluginProcessor # AudioProcessor: buses, processBlock, state I/O
+│   │   ├── PluginProcessor # AudioProcessor: buses, processBlock, state I/O,
+│   │   │                   #   master gain, output metering, host tempo
 │   │   └── PluginEditor    # UI shell: top bar, navigation, page switching
 │   ├── Core/
 │   │   └── Parameters      # Stable parameter IDs + APVTS layout + state version
 │   ├── Audio/
 │   │   └── SynthEngine     # Polyphonic engine: voices, MIDI, rendering
 │   └── UI/
-│       ├── Theme.h         # Monochrome palette + pixel-flavoured LookAndFeel
-│       └── SectionPanel.h  # Bordered graphite panel with caption
+│       ├── Theme.h         # Monochrome palette + pixel metrics
+│       ├── PixelFont.h     # 3x5 pixel font renderer (BPM/status readouts)
+│       └── Components/     # Reusable pixel components:
+│           PixelKnob, PixelButton, PixelFader, PixelMeter, PixelWaveform,
+│           PixelEnvelope, PixelDisplay, PixelPanel, PixelStepButton,
+│           PixelTrackSelector
 ├── Tests/
-│   └── StateTests.cpp      # Automated test console app
+│   └── StateTests.cpp      # Automated tests incl. offscreen UI rendering
 └── docs/
 ```
 

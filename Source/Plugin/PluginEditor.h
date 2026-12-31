@@ -3,7 +3,17 @@
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
 #include "UI/Theme.h"
-#include "UI/SectionPanel.h"
+#include "UI/PixelFont.h"
+#include "UI/Components/PixelKnob.h"
+#include "UI/Components/PixelButton.h"
+#include "UI/Components/PixelFader.h"
+#include "UI/Components/PixelMeter.h"
+#include "UI/Components/PixelWaveform.h"
+#include "UI/Components/PixelEnvelope.h"
+#include "UI/Components/PixelDisplay.h"
+#include "UI/Components/PixelPanel.h"
+#include "UI/Components/PixelStepButton.h"
+#include "UI/Components/PixelTrackSelector.h"
 
 class Korv8AudioProcessorEditor final : public juce::AudioProcessorEditor,
                                         private juce::Timer
@@ -19,47 +29,66 @@ private:
     void timerCallback() override;
     void showPage (int pageIndex);
     void styleLabel (juce::Label&, const juce::String& text);
-    void styleKnob (juce::Slider&, const juce::String& name, double defaultValue);
+    void styleKnob (Korv::UI::PixelKnob&, const juce::String& name, double defaultValue);
+    void createChoiceButtons (juce::OwnedArray<Korv::UI::PixelButton>& group,
+                              const juce::StringArray& labels,
+                              const juce::String& paramID,
+                              juce::Component& parent);
+    void updateChoiceGroup (juce::OwnedArray<Korv::UI::PixelButton>& group,
+                            const juce::String& paramID);
 
     Korv8AudioProcessor& processor;
-    Korv::Theme::LookAndFeel korvLookAndFeel;
 
-    // Top bar
-    juce::Label titleLabel, statusLabel;
+    using PixelButton = Korv::UI::PixelButton;
+    using PixelDisplay = Korv::UI::PixelDisplay;
+    using PixelEnvelope = Korv::UI::PixelEnvelope;
+    using PixelFader = Korv::UI::PixelFader;
+    using PixelKnob = Korv::UI::PixelKnob;
+    using PixelMeter = Korv::UI::PixelMeter;
+    using PixelPanel = Korv::UI::PixelPanel;
+    using PixelWaveform = Korv::UI::PixelWaveform;
 
-    // Navigation
-    juce::OwnedArray<juce::TextButton> navButtons;
+    // ---- Top bar ------------------------------------------------------------
+    juce::Label subtitleLabel, masterLabel;
+    PixelDisplay statusDisplay;
+    PixelFader masterFader { false };
+    PixelMeter meterL { true, 16 }, meterR { true, 16 };
 
-    // SYNTH page
+    // ---- Navigation -----------------------------------------------------------
+    juce::OwnedArray<PixelButton> navButtons;
+
+    // ---- SYNTH page ------------------------------------------------------------
     juce::Component synthPage;
-    Korv::UI::SectionPanel oscPanel    { "Oscillator" };
-    Korv::UI::SectionPanel filterPanel { "Filter" };
-    Korv::UI::SectionPanel envPanel    { "Amplifier Envelope" };
-    Korv::UI::SectionPanel outputPanel { "Output" };
+    PixelPanel oscPanel    { "Oscillator" };
+    PixelPanel filterPanel { "Filter" };
+    PixelPanel envPanel    { "Amplifier Envelope" };
+    PixelPanel outputPanel { "Output" };
 
-    juce::ComboBox waveformBox, filterTypeBox, noiseColorBox;
+    juce::OwnedArray<PixelButton> waveformButtons, filterTypeButtons, noiseColorButtons;
     juce::Label waveformLabel, filterTypeLabel, noiseColorLabel;
 
-    juce::Slider cutoffSlider, resonanceSlider, driveSlider;
-    juce::Slider subSlider, noiseSlider, glideSlider;
-    juce::Slider attackSlider, decaySlider, sustainSlider, releaseSlider;
-    juce::Slider volumeSlider;
+    PixelWaveform waveformDisplay;
+    PixelEnvelope envelopeDisplay;
+    PixelDisplay voiceDisplay;
 
-    juce::Label cutoffLabel, resonanceLabel, driveLabel;
+    PixelKnob subKnob, noiseKnob, glideKnob;
+    PixelKnob cutoffKnob, resonanceKnob, driveKnob;
+    PixelKnob attackKnob, decayKnob, sustainKnob, releaseKnob;
+    PixelKnob volumeKnob;
+
     juce::Label subLabel, noiseLabel, glideLabel;
+    juce::Label cutoffLabel, resonanceLabel, driveLabel;
     juce::Label attackLabel, decayLabel, sustainLabel, releaseLabel;
-    juce::Label volumeLabel, voiceCountLabel;
+    juce::Label volumeLabel;
 
-    // Placeholder shown on pages not yet implemented
-    juce::Label placeholderLabel;
+    // ---- Placeholder for not-yet-implemented pages ------------------------------
+    PixelPanel placeholderPanel { "Module" };
+    PixelDisplay placeholderDisplay;
 
     using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-    using ComboAttachment  = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
-
-    std::unique_ptr<ComboAttachment> waveformAttachment, filterTypeAttachment,
-                                     noiseColorAttachment;
-    std::unique_ptr<SliderAttachment> cutoffAttachment, resonanceAttachment,
-        driveAttachment, subAttachment, noiseAttachment, glideAttachment;
+    std::unique_ptr<SliderAttachment> masterAttachment;
+    std::unique_ptr<SliderAttachment> subAttachment, noiseAttachment, glideAttachment;
+    std::unique_ptr<SliderAttachment> cutoffAttachment, resonanceAttachment, driveAttachment;
     std::unique_ptr<SliderAttachment> attackAttachment, decayAttachment;
     std::unique_ptr<SliderAttachment> sustainAttachment, releaseAttachment;
     std::unique_ptr<SliderAttachment> volumeAttachment;

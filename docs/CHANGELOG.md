@@ -1,5 +1,49 @@
 # KORV-8 — Changelog
 
+## [0.3.0] — UI redesign Phase 1: pixel component library & visual redesign (2026-12-31)
+
+Complete visual redesign per the groovebox upgrade spec. All formats
+rebuilt; **57 automated checks passing**; AU re-validated (`auval`
+succeeded); live UI verified by screenshot.
+
+### Added
+- **Pixel component library** (`Source/UI/Components/`), all reusable:
+  PixelKnob (pixel ring + segmented arc + square pointer, SHIFT fine-drag,
+  double-click reset, full automation via juce::Slider base), PixelButton,
+  PixelFader, PixelMeter (peak-hold), PixelWaveform, PixelEnvelope,
+  PixelDisplay (LCD-style), PixelPanel, PixelStepButton (sequencer-ready:
+  active/accent/playing/selected/P-lock/probability states),
+  PixelTrackSelector.
+- **PixelFont**: built-in 3x5 pixel font renderer for BPM/status/track
+  readouts; modern sans-serif kept for parameter names and values
+  (readability rule).
+- **Redesigned shell**: pixel-logo top bar with host BPM/sync status
+  display, master fader + L/R output meters (real measured peaks),
+  8-section navigation (SYNTH, DRUMS, SEQUENCER, MIXER, FX, MODULATION,
+  PERFORMANCE, PRESETS).
+- **Redesigned SYNTH page**: pixel button groups for waveform / filter
+  type / noise color (two-way bound to choice parameters, DAW automation
+  included), pixel knobs, live waveform + ADSR envelope displays, voice
+  readout.
+- **New real functionality**: masterGain parameter (state v3, v2→v3
+  migration tested), per-block output peak metering, host BPM/playing
+  status exposed lock-free to the UI.
+- **UI test infrastructure**: offscreen editor rendering to PNG +
+  pixel-level assertions, end-to-end button-click → parameter tests.
+
+### Fixed
+- Editor layout bug: components created in the constructor after
+  `setSize()` never received bounds (resized() only re-runs on size
+  changes). `setSize()` now runs last; regression covered by the nav-bar
+  render test.
+
+### Deliberately deferred (no mock controls shown)
+- Transport (play/stop), swing, pattern/bank selection, project name:
+  require the sequencer/song engine (upgrade phases 4/7). Top bar shows
+  only controls with real backing: master volume, host BPM/sync, meters.
+- DRUMS/SEQUENCER/MIXER/FX/MODULATION/PERFORMANCE/PRESETS pages remain
+  explicitly labeled placeholders until their engine phases land.
+
 ## [0.2.0] — Phase 2, part 1: Analog synthesis depth (2026-12-31)
 
 Builds on 0.1.0; all formats rebuilt, 43 automated checks passing,

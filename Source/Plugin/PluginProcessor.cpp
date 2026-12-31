@@ -5,7 +5,8 @@
 Korv8AudioProcessor::Korv8AudioProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       parameters (*this, nullptr, "PARAMETERS", Korv::createParameterLayout()),
-      engine (parameters)
+      engine (parameters),
+      masterGain (*parameters.getRawParameterValue (Korv::ParamIDs::masterGain))
 {
 }
 
@@ -27,6 +28,34 @@ void Korv8AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     buffer.clear();
 
     engine.renderBlock (buffer, midi);
+
+    // Master gain (attenuation only, applied after the engine's safety
+    // clipper so it can never introduce new clipping).
+    buffer.applyGain (masterGain.load());
+
+    // Output metering for the UI (plain atomics, no allocation).
+    float peak0 = 0.0f, peak1 = 0.0f;
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+    {
+        const float* data = buffer.getReadPointer (ch);
+        float peak = 0.0f;
+        for (int i = 0; i < buffer.getNumSamples(); ++i)
+            peak = juce::jmax (peak, std::abs (data[i]));
+        if (ch == 0) peak0 = peak; else peak1 = peak;
+    }
+    peakL.store (peak0);
+    peakR.store (buffer.getNumChannels() > 1 ? peak1 : peak0);
+
+    // Host transport info for the top-bar display.
+    if (auto* playHead = getPlayHead())
+    {
+        if (auto position = playHead->getPosition())
+        {
+            if (auto bpm = position->getBpm())
+                hostBpm.store (*bpm);
+            hostPlaying.store (position->getIsPlaying());
+        }
+    }
 }
 
 juce::AudioProcessorEditor* Korv8AudioProcessor::createEditor()
@@ -85,8 +114,12 @@ void Korv8AudioProcessor::setStateInformation (const void* data, int sizeInBytes
     // no data transformation is required.
     if (version < 2)
         DBG ("KORV-8: migrating state version " << version << " to version 2");
+    // Version 2 -> 3 (UI redesign): adds the optional masterGain parameter;
+    // same optional-child mechanism, no data transformation required.
+    if (version < 3)
+        DBG ("KORV-8: migrating state version " << version << " to version 3");
     // Future migrations go here, e.g.:
-    //     if (version < 3) { ...upgrade a version-2 tree to version 3... }
+    //     if (version < 4) { ...upgrade a version-3 tree to version 4... }
     // ----------------------------------------------------------------------
 
     if (version > Korv::currentStateVersion)
