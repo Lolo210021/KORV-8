@@ -3,14 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080a09">
+  <meta name="theme-color" content="#080808">
   <meta name="description" content="KORV-8 — a monochrome hybrid electronic instrument by Lolo Audio. A new way to create techno.">
   <title>KORV-8 — A new way to create techno.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/animate.min.css">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="animations.css">
+  <link rel="stylesheet" href="options.css">
+  <link rel="stylesheet" href="panels.css">
   <script src="script.js" defer></script>
+  <script src="animations.js" defer></script>
+  <script src="options.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -66,33 +72,58 @@
         <path fill="currentColor" d="M4 12h20v4H8v20H4zm56 0H40v4h16v20h4zM4 52h20v-4H8V28H4zm56 0H40v-4h16V28h4zM24 28h16v8H24z" opacity=".35"/>
         <path fill="currentColor" d="M4 8h8v8H4zm48 0h8v8h-8zM4 48h8v8H4zm48 0h8v8h-8zM28 24h8v16h-8z"/>
       </symbol>
+      <symbol id="icon-options" viewBox="0 0 64 64">
+        <path fill="currentColor" d="M6 10h52v4H6zm0 20h52v4H6zm0 20h52v4H6zM14 6h6v12h-6zm20 20h6v12h-6zm12 20h6v12h-6z"/>
+      </symbol>
+      <symbol id="icon-motion" viewBox="0 0 64 64">
+        <path fill="currentColor" d="M8 8h8v48H8zm16 8h8v8h-8zm8 8h8v8h-8zm8 8h8v8h-8zm-16 8h8v8h-8z"/>
+      </symbol>
+      <symbol id="icon-grid" viewBox="0 0 64 64">
+        <path fill="currentColor" d="M6 6h22v22H6zm30 0h22v22H36zM6 36h22v22H6zm30 0h22v22H36z" opacity=".3"/>
+        <path fill="currentColor" d="M6 6h22v3H6zm0 22h22v3H6zM6 6h3v22H6zm22 0h3v22h-3zM36 6h22v3H36zm0 22h22v3H36zM36 6h3v22h-3zm22 0h3v22h-3zM6 36h22v3H6zm0 22h22v3H6zM6 36h3v22H6zm22 0h3v22h-3zM36 36h22v3H36zm0 22h22v3H36zM36 36h3v22h-3zm22 0h3v22h-3z"/>
+      </symbol>
     </defs>
   </svg>
 
   <header class="site-header">
     <a class="brand" href="#top" aria-label="KORV-8 home">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span>KORV-8</span>
+      <img class="plugin-logo" src="assets/korv-8-logo.png" alt="KORV-8" width="120" height="34">
     </a>
     <nav class="desktop-nav" aria-label="Main navigation">
       <a href="#features">FEATURES</a>
       <a href="#sound">SOUND</a>
+      <a href="#panels">PANELS</a>
       <a href="#presets">PRESETS</a>
       <a href="#interface">INTERFACE</a>
       <a href="#about">ABOUT</a>
     </nav>
-    <a class="header-status" href="#download"><span class="status-dot"></span> V0.2.0 / DEV</a>
+    <div class="header-actions">
+      <a class="header-status" href="#download"><span class="status-dot"></span> V0.4.0 / DEV</a>
+      <button class="options-toggle" type="button" aria-expanded="false" aria-controls="options-menu" aria-label="Open website options">
+        <svg class="pixel-art options-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-options"></use></svg>
+        <span class="options-label">OPTIONS</span><span class="options-plus" aria-hidden="true">+</span>
+      </button>
+    </div>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open navigation">
       <span></span><span></span>
     </button>
     <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
       <a href="#features">FEATURES</a>
       <a href="#sound">SOUND</a>
+      <a href="#panels">PANELS</a>
       <a href="#presets">PRESETS</a>
       <a href="#interface">INTERFACE</a>
       <a href="#about">ABOUT</a>
       <a href="#download">DOWNLOAD</a>
     </nav>
+    <div class="options-menu" id="options-menu" aria-label="Website options" hidden>
+      <div class="options-menu-title"><span>SYSTEM OPTIONS</span><span>V0.4.0</span></div>
+      <a class="option-link" href="#panels"><svg class="pixel-art" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-synth"></use></svg><span>PANEL LAB</span><span aria-hidden="true">→</span></a>
+      <a class="option-link" href="#interface"><svg class="pixel-art" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-wave"></use></svg><span>INTERFACE</span><span aria-hidden="true">→</span></a>
+      <button class="option-link" type="button" data-motion-toggle aria-pressed="true"><svg class="pixel-art" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-motion"></use></svg><span>MOTION</span><span data-motion-label>ON</span></button>
+      <button class="option-link" type="button" data-grid-toggle aria-pressed="true"><svg class="pixel-art" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-grid"></use></svg><span>PIXEL GRID</span><span data-grid-label>ON</span></button>
+      <a class="option-link" href="#download"><svg class="pixel-art" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-preset"></use></svg><span>DOWNLOAD</span><span aria-hidden="true">→</span></a>
+    </div>
   </header>
 
   <main id="main">
@@ -100,7 +131,7 @@
       <div class="hero-grid page-width">
         <div class="hero-copy">
           <div class="eyebrow"><span class="status-dot"></span> LOLO AUDIO / INSTRUMENT SYSTEM 08</div>
-          <h1 class="hero-logo">KORV<span>—</span>8</h1>
+          <h1 class="hero-logo"><img class="hero-plugin-logo" src="assets/korv-8-logo.png" alt="KORV-8" width="120" height="34"></h1>
           <p class="hero-tagline">A NEW WAY TO<br>CREATE TECHNO.</p>
           <p class="hero-intro">A hybrid electronic instrument built around direct control, raw synthesis and a signal path you can see.</p>
           <div class="hero-actions">
@@ -114,82 +145,23 @@
           </div>
         </div>
 
-        <div class="hero-visual" aria-label="KORV-8 monochrome instrument interface illustration">
-          <div class="visual-caption"><span>FIG. 01</span><span>HYBRID INSTRUMENT / CONCEPT VIEW</span></div>
-          <div class="device device--hero">
-            <div class="device-topbar">
-              <span class="device-brand">KORV-8</span>
-              <span class="device-mode">SYNTH / 01</span>
-              <span class="device-power" aria-label="Power on"></span>
+        <div class="hero-visual">
+          <div class="visual-caption"><span>FIG. 01</span><span>ACTUAL PLUGIN RENDER / SYNTH</span></div>
+          <div class="device device--hero device--image animation-gallery" data-animation-gallery>
+            <div class="plugin-slides">
+              <img class="plugin-shot plugin-slide is-active" data-slide="0" data-name="SYNTH / 01" src="assets/korv-8-synth-v0.4.0.png" alt="Actual KORV-8 plugin render showing the SYNTH page" width="1180" height="700" fetchpriority="high">
+              <img class="plugin-shot plugin-slide" data-slide="1" data-name="PRESETS / 02" src="assets/korv-8-presets-v0.4.0.png" alt="Actual KORV-8 plugin render showing the PRESETS page" width="1180" height="700" loading="lazy">
             </div>
-            <div class="device-body">
-              <aside class="device-rail" aria-label="Instrument pages illustration">
-                <span class="rail-label">PAGES</span>
-                <span class="rail-item rail-item--active">SYN</span>
-                <span class="rail-item">DRM</span>
-                <span class="rail-item">SEQ</span>
-                <span class="rail-item">FX</span>
-                <span class="rail-spacer"></span>
-                <span class="rail-pixel"></span>
-              </aside>
-              <div class="device-main">
-                <div class="display-window">
-                  <div class="display-topline"><span>OSCILLATOR / 01</span><span class="display-blink">● LIVE</span></div>
-                  <svg class="scope scope--hero" viewBox="0 0 720 190" preserveAspectRatio="none" aria-label="Animated oscillator waveform">
-                    <defs>
-                      <pattern id="hero-grid" width="36" height="38" patternUnits="userSpaceOnUse">
-                        <path d="M36 0H0V38" fill="none" stroke="currentColor" stroke-width="1" opacity=".16"/>
-                      </pattern>
-                    </defs>
-                    <rect width="720" height="190" fill="url(#hero-grid)"/>
-                    <path class="scope-center" d="M0 95H720"/>
-                    <path class="scope-wave" id="hero-wave" d="M0 95 L720 95"/>
-                  </svg>
-                  <div class="display-readout"><span id="hero-wave-label">POLYBLEP SAW</span><span>440.0 HZ</span></div>
-                </div>
-                <div class="control-cluster" aria-label="Pixel control illustration">
-                  <div class="control-unit">
-                    <span class="control-name">CUTOFF</span>
-                    <span class="pixel-knob knob--large"><i style="--knob-angle: 42deg"></i></span>
-                    <span class="control-value">12K</span>
-                  </div>
-                  <div class="control-unit">
-                    <span class="control-name">RESO</span>
-                    <span class="pixel-knob"><i style="--knob-angle: -28deg"></i></span>
-                    <span class="control-value">64</span>
-                  </div>
-                  <div class="control-unit">
-                    <span class="control-name">DRIVE</span>
-                    <span class="pixel-knob"><i style="--knob-angle: 68deg"></i></span>
-                    <span class="control-value">08</span>
-                  </div>
-                </div>
+            <div class="gallery-controls">
+              <span data-gallery-label>SYNTH / 01</span>
+              <span class="gallery-hint">IMAGE SEQUENCE</span>
+              <div class="gallery-buttons">
+                <button type="button" data-gallery-prev aria-label="Previous plugin image">PREV</button>
+                <button type="button" data-gallery-next aria-label="Next plugin image">NEXT</button>
               </div>
             </div>
-            <div class="device-sequencer" aria-label="Interactive visual step pattern">
-              <div class="sequencer-label"><span>PATTERN / 01</span><span>VISUAL DEMO</span></div>
-              <div class="step-grid">
-                <button class="step step--accent is-active" type="button" aria-label="Step 1, active" aria-pressed="true"></button>
-                <button class="step" type="button" aria-label="Step 2, inactive" aria-pressed="false"></button>
-                <button class="step" type="button" aria-label="Step 3, inactive" aria-pressed="false"></button>
-                <button class="step step--accent" type="button" aria-label="Step 4, inactive" aria-pressed="false"></button>
-                <button class="step" type="button" aria-label="Step 5, inactive" aria-pressed="false"></button>
-                <button class="step" type="button" aria-label="Step 6, inactive" aria-pressed="false"></button>
-                <button class="step step--accent is-active" type="button" aria-label="Step 7, active" aria-pressed="true"></button>
-                <button class="step" type="button" aria-label="Step 8, inactive" aria-pressed="false"></button>
-                <button class="step" type="button" aria-label="Step 9, inactive" aria-pressed="false"></button>
-                <button class="step step--accent" type="button" aria-label="Step 10, inactive" aria-pressed="false"></button>
-                <button class="step" type="button" aria-label="Step 11, inactive" aria-pressed="false"></button>
-                <button class="step" type="button" aria-label="Step 12, inactive" aria-pressed="false"></button>
-                <button class="step step--accent is-active" type="button" aria-label="Step 13, active" aria-pressed="true"></button>
-                <button class="step" type="button" aria-label="Step 14, inactive" aria-pressed="false"></button>
-                <button class="step" type="button" aria-label="Step 15, inactive" aria-pressed="false"></button>
-                <button class="step step--accent" type="button" aria-label="Step 16, inactive" aria-pressed="false"></button>
-              </div>
-            </div>
-            <div class="device-footer"><span>LOLO AUDIO</span><span>MONO / STEREO</span><span>44.1K</span></div>
           </div>
-          <div class="visual-footer"><span><i class="tiny-square"></i> SIGNAL PATH / VISIBLE</span><span>NO RGB. JUST SIGNAL.</span></div>
+          <div class="visual-footer"><span><i class="tiny-square"></i> REAL PLUGIN UI / V0.4.0</span><span>1180 × 700 PX</span></div>
         </div>
       </div>
       <div class="hero-index page-width" aria-hidden="true"><span>08</span><span>HYBRID<br>INSTRUMENT</span><span>EST. / 2026</span></div>
@@ -214,7 +186,7 @@
           <svg class="pixel-art feature-art" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-synth"></use></svg>
           <h3>ANALOG<br>SYNTHESIS</h3>
           <p>Band-limited oscillators, multimode filtering, sub, noise and glide.</p>
-          <span class="feature-foot">IN V0.2.0 <span>↗</span></span>
+          <span class="feature-foot">IN V0.4.0 <span>↗</span></span>
         </article>
         <article class="feature-card">
           <div class="feature-card-top"><span class="pixel-label">02 / ENGINE</span><span class="feature-status">ROADMAP</span></div>
@@ -251,12 +223,12 @@
           <p>Steps, P-locks, probability, swing and microtiming in one place.</p>
           <span class="feature-foot">PHASE 06 <span>→</span></span>
         </article>
-        <article class="feature-card">
-          <div class="feature-card-top"><span class="pixel-label">07 / LIBRARY</span><span class="feature-status">ROADMAP</span></div>
+        <article class="feature-card feature-card--active">
+          <div class="feature-card-top"><span class="pixel-label">07 / LIBRARY</span><span class="feature-status feature-status--live">AVAILABLE</span></div>
           <svg class="pixel-art feature-art" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-preset"></use></svg>
           <h3>PRESET<br>BROWSER</h3>
           <p>A dedicated home for patches, patterns and project states.</p>
-          <span class="feature-foot">PHASE 09 <span>→</span></span>
+          <span class="feature-foot">IN V0.4.0 <span>↗</span></span>
         </article>
         <article class="feature-card">
           <div class="feature-card-top"><span class="pixel-label">08 / OUTPUT</span><span class="feature-status">ROADMAP</span></div>
@@ -266,7 +238,7 @@
           <span class="feature-foot">PHASE 07 <span>→</span></span>
         </article>
       </div>
-      <p class="section-note"><span class="tiny-square"></span> Roadmap labels describe the development plan. They are not available features in v0.2.0.</p>
+      <p class="section-note"><span class="tiny-square"></span> Roadmap labels describe the development plan. They are not available features in v0.4.0.</p>
     </section>
 
     <section class="section sound" id="sound">
@@ -325,31 +297,21 @@
     </section>
 
     <section class="section presets page-width" id="presets">
-      <div class="section-kicker"><span>03</span><span>PRESETS</span><span class="kicker-line"></span><span>LIBRARY / 09</span></div>
+      <div class="section-kicker"><span>03</span><span>PRESETS</span><span class="kicker-line"></span><span>LIBRARY / 24</span></div>
       <div class="section-title-row">
         <h2>YOUR SOUNDS.<br><span>IN ONE PLACE.</span></h2>
-        <p>A future preset browser for the<br>patches you make and keep.</p>
+        <p>24 factory presets. Eight categories.<br>Your own patches, kept close.</p>
       </div>
       <div class="preset-layout">
-        <div class="preset-browser">
-          <div class="browser-topline"><span>KORV-8 / PRESET BROWSER</span><span>EMPTY / 000</span></div>
-          <div class="browser-search"><span class="search-pixel" aria-hidden="true"></span><span>NO LIBRARY LOADED</span><span class="browser-caret">_</span></div>
-          <div class="preset-list">
-            <div class="preset-row"><span>000</span><span>SYNTH PATCHES</span><span>PENDING</span></div>
-            <div class="preset-row"><span>001</span><span>DRUM PATTERNS</span><span>PENDING</span></div>
-            <div class="preset-row"><span>002</span><span>SAMPLE MAPS</span><span>PENDING</span></div>
-            <div class="preset-row"><span>003</span><span>PROJECT STATES</span><span>PENDING</span></div>
-            <div class="preset-row preset-row--empty"><span>004</span><span>[ EMPTY SLOT ]</span><span>—</span></div>
-            <div class="preset-row preset-row--empty"><span>005</span><span>[ EMPTY SLOT ]</span><span>—</span></div>
-          </div>
-          <div class="browser-footer"><span>PRESET SYSTEM / PHASE 09</span><span>NOT YET AVAILABLE</span></div>
-        </div>
+        <figure class="preset-browser preset-browser--image" data-reveal>
+          <img class="plugin-shot" src="assets/korv-8-presets-v0.4.0.png" alt="Actual KORV-8 plugin render showing the preset browser" width="1180" height="700" loading="lazy">
+          <figcaption><span>KORV-8 / PRESET BROWSER</span><span>ACTUAL PLUGIN RENDER</span></figcaption>
+        </figure>
         <div class="preset-copy">
-          <svg class="pixel-art preset-art" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-preset"></use></svg>
-          <span class="pixel-label">A HOME FOR THE NEXT PATCH</span>
+          <span class="pixel-label">24 FACTORY PRESETS / 8 CATEGORIES</span>
           <h3>SAVE THE<br>IDEA. KEEP<br>THE FEELING.</h3>
-          <p>The sound library is still being built. This is a preview of the browser concept, not a collection of released presets.</p>
-          <span class="roadmap-badge">ROADMAP / PHASE 09</span>
+          <p>Browse the factory library, audition patches and save your own presets as editable XML files.</p>
+          <span class="roadmap-badge roadmap-badge--live">AVAILABLE / V0.4.0</span>
         </div>
       </div>
     </section>
@@ -362,52 +324,65 @@
           <p>A monochrome interface with a<br>hardware-first point of view.</p>
         </div>
         <div class="interface-layout">
-          <div class="interface-window">
-            <div class="interface-titlebar"><span class="window-brand">KORV-8</span><span>LOLO AUDIO / AU / VST3</span><span class="window-controls" aria-hidden="true">— &nbsp; □ &nbsp; ×</span></div>
-            <div class="interface-toolbar"><span>FILE</span><span>EDIT</span><span>VIEW</span><span class="toolbar-spacer"></span><span class="status-dot"></span><span>ENGINE READY</span></div>
-            <div class="interface-workspace">
-              <aside class="interface-sidebar" aria-label="Interface page tabs">
-                <span class="sidebar-caption">PAGES</span>
-                <button class="sidebar-tab is-active" type="button" data-interface-page="synth" aria-pressed="true"><span>01</span> SYNTH</button>
-                <button class="sidebar-tab" type="button" data-interface-page="drums" aria-pressed="false"><span>02</span> DRUMS</button>
-                <button class="sidebar-tab" type="button" data-interface-page="sequencer" aria-pressed="false"><span>03</span> SEQUENCER</button>
-                <button class="sidebar-tab" type="button" data-interface-page="presets" aria-pressed="false"><span>04</span> PRESETS</button>
-                <span class="sidebar-bottom">8 PAGES /<br>ONE SYSTEM</span>
-              </aside>
-              <div class="interface-page" id="interface-page" aria-live="polite">
-                <div class="interface-page-heading"><div><span class="pixel-label" id="interface-page-number">PAGE / 01</span><h3 id="interface-page-title">SYNTH</h3></div><span class="feature-status feature-status--live" id="interface-page-status">AVAILABLE</span></div>
-                <div class="interface-synth-panel" id="interface-synth-panel">
-                  <div class="mini-display"><span>VOICE / 01</span><span class="mini-wave">∿ ∿ ∿ ∿ ∿ ∿</span><span>16 VOICES</span></div>
-                  <div class="mini-controls">
-                    <div><span class="pixel-knob"><i style="--knob-angle: 42deg"></i></span><span>CUTOFF</span><strong>12K</strong></div>
-                    <div><span class="pixel-knob"><i style="--knob-angle: -28deg"></i></span><span>RESO</span><strong>64</strong></div>
-                    <div><span class="pixel-knob"><i style="--knob-angle: 68deg"></i></span><span>DRIVE</span><strong>08</strong></div>
-                    <div><span class="pixel-knob"><i style="--knob-angle: 12deg"></i></span><span>GLIDE</span><strong>00</strong></div>
-                  </div>
-                  <div class="mini-footer"><span>WAVEFORM / SAW</span><span>FILTER / LP24</span><span>SUB + NOISE</span></div>
-                </div>
-                <div class="interface-roadmap-panel" id="interface-roadmap-panel" hidden>
-                  <svg class="pixel-art" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-circuit"></use></svg>
-                  <span class="pixel-label">PAGE / ROADMAP</span>
-                  <h4>THIS PAGE IS<br>STILL IN DEVELOPMENT.</h4>
-                  <p>Select SYNTH to inspect the currently available interface.</p>
-                </div>
-              </div>
-            </div>
-            <div class="interface-statusbar"><span>SYNTH ENGINE / ACTIVE</span><span>44.1 KHZ / 24 BIT</span><span>MONOCHROME UI</span></div>
+          <div class="interface-gallery">
+            <figure class="interface-shot" data-reveal>
+              <img class="plugin-shot" src="assets/korv-8-synth-v0.4.0.png" alt="Actual KORV-8 SYNTH page with pixel controls and live displays" width="1180" height="700" loading="lazy">
+              <figcaption><span>01 / SYNTH</span><span>ACTUAL PLUGIN RENDER</span></figcaption>
+            </figure>
+            <figure class="interface-shot" data-reveal>
+              <img class="plugin-shot" src="assets/korv-8-presets-v0.4.0.png" alt="Actual KORV-8 PRESETS page with categories and preset controls" width="1180" height="700" loading="lazy">
+              <figcaption><span>02 / PRESETS</span><span>ACTUAL PLUGIN RENDER</span></figcaption>
+            </figure>
           </div>
           <div class="interface-notes">
             <div class="note-block"><span class="note-number">A</span><div><h3>HARDWARE LOGIC</h3><p>Pixel rotary controls, compact labels and a clear signal path.</p></div></div>
-            <div class="note-block"><span class="note-number">B</span><div><h3>LIVE FEEDBACK</h3><p>The current build includes a real-time voice count on the SYNTH page.</p></div></div>
-            <div class="note-block"><span class="note-number">C</span><div><h3>ROADMAP, NOT FAKE UI</h3><p>Unimplemented pages are explicitly marked instead of simulated.</p></div></div>
-            <span class="interface-disclaimer">INTERFACE ILLUSTRATION / NOT A SCREENSHOT</span>
+            <div class="note-block"><span class="note-number">B</span><div><h3>LIVE FEEDBACK</h3><p>Live waveform and envelope displays, voice count, host BPM/sync status and real output metering.</p></div></div>
+            <div class="note-block"><span class="note-number">C</span><div><h3>REAL PLUGIN RENDERS</h3><p>Both images come directly from the plugin's offscreen UI tests.</p></div></div>
+            <span class="interface-disclaimer">ACTUAL PLUGIN RENDERS / 1180 × 700 PX</span>
           </div>
         </div>
       </div>
     </section>
 
+    <section class="section panels-section" id="panels">
+      <div class="page-width">
+        <div class="section-kicker"><span>05</span><span>PANELS</span><span class="kicker-line"></span><span>REAL PLUGIN DETAILS</span></div>
+        <div class="section-title-row">
+          <h2>FIVE PANELS.<br><span>ONE SIGNAL PATH.</span></h2>
+          <p>Real controls, real values.<br>Open any image for full resolution.</p>
+        </div>
+        <div class="panel-grid">
+          <figure class="panel-card panel-card--oscillator" data-reveal>
+            <div class="panel-card-top"><span class="pixel-label">01 / OSCILLATOR</span><svg class="pixel-art panel-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-wave"></use></svg></div>
+            <a class="panel-image-link" href="assets/oscillator-v0.4.0.png" target="_blank" rel="noopener" aria-label="Open oscillator panel full size"><img class="panel-image" src="assets/oscillator-v0.4.0.png" alt="Real KORV-8 oscillator panel with waveform and controls" width="954" height="678" loading="lazy"></a>
+            <figcaption><span>WAVEFORM / SUB / NOISE / GLIDE</span><span>FULL SIZE ↗</span></figcaption>
+          </figure>
+          <figure class="panel-card panel-card--filter" data-reveal>
+            <div class="panel-card-top"><span class="pixel-label">02 / FILTER</span><svg class="pixel-art panel-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-synth"></use></svg></div>
+            <a class="panel-image-link" href="assets/filter-v0.4.0.png" target="_blank" rel="noopener" aria-label="Open filter panel full size"><img class="panel-image" src="assets/filter-v0.4.0.png" alt="Real KORV-8 filter panel with filter types and controls" width="768" height="676" loading="lazy"></a>
+            <figcaption><span>LP12 / LP24 / HP12 / BP12</span><span>FULL SIZE ↗</span></figcaption>
+          </figure>
+          <figure class="panel-card panel-card--envelope" data-reveal>
+            <div class="panel-card-top"><span class="pixel-label">03 / AMPLIFIER ENVELOPE</span><svg class="pixel-art panel-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-circuit"></use></svg></div>
+            <a class="panel-image-link" href="assets/envelope-v0.4.0.png" target="_blank" rel="noopener" aria-label="Open amplifier envelope panel full size"><img class="panel-image" src="assets/envelope-v0.4.0.png" alt="Real KORV-8 amplifier envelope with attack decay sustain and release" width="2312" height="434" loading="lazy"></a>
+            <figcaption><span>ADSR / REAL ENVELOPE DISPLAY</span><span>FULL SIZE ↗</span></figcaption>
+          </figure>
+          <figure class="panel-card panel-card--output" data-reveal>
+            <div class="panel-card-top"><span class="pixel-label">04 / OUTPUT</span><svg class="pixel-art panel-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-effects"></use></svg></div>
+            <a class="panel-image-link" href="assets/output-v0.4.0.png" target="_blank" rel="noopener" aria-label="Open output panel full size"><img class="panel-image" src="assets/output-v0.4.0.png" alt="Real KORV-8 output panel with volume and voice count" width="556" height="676" loading="lazy"></a>
+            <figcaption><span>VOLUME / VOICES 16</span><span>FULL SIZE ↗</span></figcaption>
+          </figure>
+          <figure class="panel-card panel-card--categories" data-reveal>
+            <div class="panel-card-top"><span class="pixel-label">05 / CATEGORIES</span><svg class="pixel-art panel-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-preset"></use></svg></div>
+            <a class="panel-image-link" href="assets/categories-v0.4.0.png" target="_blank" rel="noopener" aria-label="Open preset categories panel full size"><img class="panel-image" src="assets/categories-v0.4.0.png" alt="Real KORV-8 preset categories including acid bass and dub techno" width="386" height="1124" loading="lazy"></a>
+            <figcaption><span>8 CATEGORIES / 24 PRESETS</span><span>FULL SIZE ↗</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
     <section class="section about page-width" id="about">
-      <div class="section-kicker"><span>05</span><span>ABOUT</span><span class="kicker-line"></span><span>PHILOSOPHY</span></div>
+      <div class="section-kicker"><span>06</span><span>ABOUT</span><span class="kicker-line"></span><span>PHILOSOPHY</span></div>
       <div class="about-grid">
         <div class="about-title">
           <h2>BUILT LIKE<br>HARDWARE.<br><span>THOUGHT LIKE<br>A SYNTH.</span></h2>
@@ -424,7 +399,7 @@
 
     <section class="section download page-width" id="download">
       <div class="download-panel">
-        <div class="download-topline"><span class="pixel-label">06 / DOWNLOAD</span><span class="version-chip">V0.2.0 / DEVELOPMENT</span></div>
+        <div class="download-topline"><span class="pixel-label">07 / DOWNLOAD</span><span class="version-chip">V0.4.0 / DEVELOPMENT</span></div>
         <div class="download-grid">
           <div class="download-copy">
             <h2>BUILD THE<br><span>NEXT SIGNAL.</span></h2>
@@ -435,20 +410,20 @@
             </div>
           </div>
           <div class="release-specs">
-            <div class="release-row"><span>VERSION</span><strong>0.2.0</strong></div>
+            <div class="release-row"><span>VERSION</span><strong>0.4.0</strong></div>
             <div class="release-row"><span>PLATFORM</span><strong>macOS / Apple Silicon</strong></div>
             <div class="release-row"><span>FORMATS</span><strong>AU / VST3 / STANDALONE</strong></div>
             <div class="release-row"><span>DISTRIBUTION</span><strong>Local builds / ad-hoc signed</strong></div>
             <div class="release-row"><span>AVAILABILITY</span><strong class="status-text">SOURCE / BUILD YOURSELF</strong></div>
           </div>
         </div>
-        <div class="download-footer"><span><span class="status-dot"></span> 43 AUTOMATED CHECKS PASSING</span><a href="../docs/CHANGELOG.md">VIEW CHANGELOG <span aria-hidden="true">↗</span></a></div>
+        <div class="download-footer"><span><span class="status-dot"></span> 104 AUTOMATED CHECKS PASSING</span><a href="../docs/CHANGELOG.md">VIEW CHANGELOG <span aria-hidden="true">↗</span></a></div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer page-width">
-    <a class="brand footer-brand" href="#top" aria-label="Back to top"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>KORV-8</span></a>
+    <a class="brand footer-brand" href="#top" aria-label="Back to top"><img class="plugin-logo" src="assets/korv-8-logo.png" alt="KORV-8" width="120" height="34"></a>
     <p>A NEW WAY TO CREATE TECHNO.</p>
     <div class="footer-links"><a href="#features">FEATURES</a><a href="#sound">SOUND</a><a href="#download">DOWNLOAD</a><a href="#top">BACK TO TOP ↑</a></div>
     <span class="footer-signature">LOLO AUDIO / 08</span>

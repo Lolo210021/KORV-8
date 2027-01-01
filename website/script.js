@@ -2,6 +2,7 @@
   'use strict';
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let motionEnabled = !reducedMotion.matches;
   const waveState = {
     type: 'saw',
     phase: 0,
@@ -86,7 +87,7 @@
     const elapsed = Math.min(time - waveState.lastTime, 50);
     waveState.lastTime = time;
 
-    if (waveState.playing && !document.hidden) {
+    if (waveState.playing && motionEnabled && !reducedMotion.matches && !document.hidden) {
       waveState.phase = fractional(waveState.phase + elapsed * 0.00035);
       renderWaves();
     }
@@ -98,6 +99,11 @@
   updateWaveLabels();
   updateWaveToggle();
   window.requestAnimationFrame(animateWaves);
+
+  document.addEventListener('korv:motionchange', (event) => {
+    motionEnabled = event.detail.enabled;
+    waveState.lastTime = 0;
+  });
 
   reducedMotion.addEventListener('change', (event) => {
     waveState.playing = !event.matches;
@@ -126,55 +132,6 @@
     });
   });
 
-  // The step grid is a visual pattern demo, not an audio sequencer.
-  document.querySelectorAll('.step').forEach((step, index) => {
-    step.addEventListener('click', () => {
-      const active = !step.classList.contains('is-active');
-      step.classList.toggle('is-active', active);
-      step.setAttribute('aria-pressed', String(active));
-      step.setAttribute('aria-label', `Step ${index + 1}, ${active ? 'active' : 'inactive'}`);
-    });
-  });
-
-  const interfacePages = {
-    synth: { number: 'PAGE / 01', title: 'SYNTH', status: 'AVAILABLE', available: true },
-    drums: { number: 'PAGE / 02', title: 'DRUMS', status: 'ROADMAP', available: false },
-    sequencer: { number: 'PAGE / 03', title: 'SEQUENCER', status: 'ROADMAP', available: false },
-    presets: { number: 'PAGE / 04', title: 'PRESETS', status: 'ROADMAP', available: false },
-  };
-
-  const interfaceTitle = document.querySelector('#interface-page-title');
-  const interfaceNumber = document.querySelector('#interface-page-number');
-  const interfaceStatus = document.querySelector('#interface-page-status');
-  const synthPanel = document.querySelector('#interface-synth-panel');
-  const roadmapPanel = document.querySelector('#interface-roadmap-panel');
-
-  document.querySelectorAll('[data-interface-page]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const page = interfacePages[button.dataset.interfacePage];
-      if (!page) return;
-
-      document.querySelectorAll('[data-interface-page]').forEach((option) => {
-        const selected = option === button;
-        option.classList.toggle('is-active', selected);
-        option.setAttribute('aria-pressed', String(selected));
-      });
-
-      if (interfaceTitle) interfaceTitle.textContent = page.title;
-      if (interfaceNumber) interfaceNumber.textContent = page.number;
-      if (interfaceStatus) {
-        interfaceStatus.textContent = page.status;
-        interfaceStatus.classList.toggle('feature-status--live', page.available);
-      }
-      if (synthPanel) synthPanel.hidden = !page.available;
-      if (roadmapPanel) {
-        roadmapPanel.hidden = page.available;
-        const label = roadmapPanel.querySelector('.pixel-label');
-        if (label) label.textContent = `PAGE / ${page.title} / ROADMAP`;
-      }
-    });
-  });
-
   const menuToggle = document.querySelector('.menu-toggle');
   const mobileNav = document.querySelector('#mobile-nav');
 
@@ -183,6 +140,18 @@
     menuToggle.setAttribute('aria-expanded', String(open));
     menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
     mobileNav.hidden = !open;
+    if (open) {
+      const optionsMenu = document.querySelector('#options-menu');
+      const optionsToggle = document.querySelector('.options-toggle');
+      if (optionsMenu && !optionsMenu.hidden) {
+        optionsMenu.hidden = true;
+        optionsMenu.classList.remove('animate__animated', 'animate__fadeInDown', 'animate__fadeOut');
+        if (optionsToggle) {
+          optionsToggle.setAttribute('aria-expanded', 'false');
+          optionsToggle.setAttribute('aria-label', 'Open website options');
+        }
+      }
+    }
   }
 
   if (menuToggle && mobileNav) {
