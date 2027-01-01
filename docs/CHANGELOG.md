@@ -1,5 +1,28 @@
 # KORV-8 — Changelog
 
+## [0.18.0] — Hardware transport bar (2027-01-09)
+
+### Top bar redesign
+- Big black transport bar with **pixel icons**: PLAY = triangle,
+  STOP = square (PixelButton::iconType, 5x5 pixel glyphs).
+- **BPM is vertically draggable** (PixelDisplay::onVerticalDrag,
+  up/down = +/-1 BPM, 8 px per step, cursor UpDownResize) — the -/+
+  buttons are removed.
+- Pattern navigation uses **tail-less pixel chevrons** (< >).
+- Engine screen shows ONLY the playing engine: ANALOG, FM or
+  WAVETABLE (based on wtLevel/fmLevel params) — never all three.
+- **Master is horizontal**: horizontal fader + horizontal meters.
+- Logo motif (3 quinconce dots) sits BESIDE the KORV-8 text.
+- Version moved to the **bottom-right** of the window (seq strip).
+
+### Track -> panel navigation (PENDING, see HANDOFF)
+User wants: no more separate SYNTH/SEQUENCER panels; selecting a
+track opens its panel (drum track -> sequencer, tonal track -> synth).
+Architecture decision pending user confirmation — nav buttons are
+still in place for now.
+
+233/233 tests pass, auval AU VALIDATION SUCCEEDED.
+
 ## [0.17.0] — Wavetable engine, quinconce logo, English UI names (2027-01-09)
 
 ### Wavetable synthesis engine

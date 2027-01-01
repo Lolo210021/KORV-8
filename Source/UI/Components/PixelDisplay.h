@@ -41,6 +41,42 @@ public:
 
     void setInverted (bool shouldInvert) { inverted = shouldInvert; repaint(); }
 
+    /** Enables vertical drag interaction: dragging up/down emits
+        +1/-1 steps through onVerticalDrag (e.g. BPM adjustment). */
+    std::function<void (int)> onVerticalDrag;
+
+    void enableVerticalDrag()
+    {
+        setInterceptsMouseClicks (true, false);
+        setMouseCursor (juce::MouseCursor::UpDownResizeCursor);
+    }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (onVerticalDrag == nullptr)
+            return;
+        lastDragY = e.position.y;
+        dragAccum = 0;
+    }
+
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        if (onVerticalDrag == nullptr)
+            return;
+        dragAccum -= e.position.y - lastDragY; // up = increase
+        lastDragY = e.position.y;
+        while (dragAccum >= dragStepPixels)
+        {
+            onVerticalDrag (+1);
+            dragAccum -= dragStepPixels;
+        }
+        while (dragAccum <= -dragStepPixels)
+        {
+            onVerticalDrag (-1);
+            dragAccum += dragStepPixels;
+        }
+    }
+
     void paint (juce::Graphics& g) override
     {
         auto bounds = getLocalBounds();
@@ -71,6 +107,8 @@ private:
     juce::String mainText, subText;
     int mainPixelScale = 3;
     bool inverted = false;
+    int lastDragY = 0, dragAccum = 0;
+    static constexpr int dragStepPixels = 8;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PixelDisplay)
 };

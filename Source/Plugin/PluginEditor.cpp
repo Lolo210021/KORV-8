@@ -18,32 +18,29 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     drumSoundIndices.fill (-1);
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
-    subtitleLabel.setText ("GROOVEBOX  V0.17.0", juce::dontSendNotification);
+    subtitleLabel.setText ("V0.18.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (10.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
-    addAndMakeVisible (subtitleLabel);
+    subtitleLabel.setJustificationType (juce::Justification::centredRight);
+    seqPage.addAndMakeVisible (subtitleLabel); // version at bottom-right of the window
 
     addAndMakeVisible (topBarPresetDisplay);
     addAndMakeVisible (bpmDisplay);
     addAndMakeVisible (patternDisplay);
 
-    // Tempo control: - / + buttons adjust the internal BPM (used when
-    // no host clock is providing one, e.g. in the standalone app).
-    tempoMinusButton.onClick = [this]
+    // Tempo control: drag the BPM display up/down to adjust the internal
+    // BPM (used when no host clock provides one, e.g. standalone).
+    bpmDisplay.enableVerticalDrag();
+    bpmDisplay.onVerticalDrag = [this] (int dir)
     {
         auto& gb = processor.groovebox;
-        gb.setInternalBpm (gb.getInternalBpm() - 1.0);
+        gb.setInternalBpm (gb.getInternalBpm() + (double) dir);
     };
-    tempoPlusButton.onClick = [this]
-    {
-        auto& gb = processor.groovebox;
-        gb.setInternalBpm (gb.getInternalBpm() + 1.0);
-    };
-    addAndMakeVisible (tempoMinusButton);
-    addAndMakeVisible (tempoPlusButton);
 
-    playButton.pixelText = true;   // big pixel-font transport labels
-    stopButton.pixelText = true;
+    playButton.iconType = PixelButton::iconPlayTriangle;   // pixel triangle
+    stopButton.iconType = PixelButton::iconStopSquare;     // pixel square
+    patternPrevButton.iconType = PixelButton::iconArrowLeft;   // tail-less pixel arrows
+    patternNextButton.iconType = PixelButton::iconArrowRight;
     playButton.onClick = [this] { processor.groovebox.start(); };
     stopButton.onClick = [this] { processor.groovebox.stop(); };
     addAndMakeVisible (playButton);
@@ -862,7 +859,16 @@ void Korv8AudioProcessorEditor::timerCallback()
     else
     {
         bpmDisplay.setMainText (juce::String (processor.groovebox.getInternalBpm(), 0), 3);
-        bpmDisplay.setSubText ("INTERNAL BPM");
+        bpmDisplay.setSubText ("DRAG UP/DOWN");
+    }
+
+    // Engine screen shows ONLY the engine that is playing: analog, FM
+    // or wavetable (never all three at once).
+    if (currentPage == 0)
+    {
+        const bool wtOn = processor.parameters.getRawParameterValue (Korv::ParamIDs::wtLevel)->load() > 0.001f;
+        const bool fmOn = processor.parameters.getRawParameterValue (Korv::ParamIDs::fmLevel)->load() > 0.001f;
+        engineDisplay.setMainText (wtOn ? "WAVETABLE" : (fmOn ? "FM" : "ANALOG"), 3);
     }
 
     // Current preset name, always visible (top bar + presets page),
@@ -967,7 +973,7 @@ void Korv8AudioProcessorEditor::showPage (int index)
 
     if (isSynth)
     {
-        engineDisplay.setMainText ("ANALOG + FM + WT", 3);
+        engineDisplay.setMainText ("ANALOG", 3);
         engineDisplay.setSubText ("16-VOICE HYBRID SYNTHESIZER");
     }
     else if (isDrums)
@@ -1002,18 +1008,17 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
     g.drawLine (0.0f, 124.0f, (float) getWidth(), 124.0f);   // console bottom
     g.drawLine (0.0f, 68.0f, (float) getWidth(), 68.0f);     // row separator
 
-    // Pixel-font logo + decoration.
-    PixelFont::drawText (g, "KORV-8", 22, 12, 4, textPrimary);
+    // Pixel-font logo: 3 quinconce dots BESIDE the KORV-8 text.
+    PixelFont::drawText (g, "KORV-8", 52, 12, 4, textPrimary);
     g.setColour (textSecondary);
-    // Logo motif: 3 dots in quinconce (staggered diagonal).
-    g.fillRect (22, 38, 5, 5);
-    g.fillRect (32, 44, 5, 5);
-    g.fillRect (42, 50, 5, 5);
+    g.fillRect (22, 14, 5, 5);
+    g.fillRect (30, 20, 5, 5);
+    g.fillRect (38, 26, 5, 5);
 
     // Group separators: clean visual hierarchy inside the console.
     g.setColour (border);
-    g.drawLine (140.0f, 14.0f, 140.0f, 60.0f, 1.0f);         // logo zone (row 1)
-    for (const int x : { 112, 182, 372, 474, 614 })          // control groups (row 2)
+    g.drawLine (160.0f, 14.0f, 160.0f, 60.0f, 1.0f);         // logo zone (row 1)
+    for (const int x : { 128, 264, 420, 518 })               // control groups (row 2)
         g.drawLine ((float) x, 76.0f, (float) x, 112.0f, 1.0f);
 }
 
@@ -1025,23 +1030,20 @@ void Korv8AudioProcessorEditor::resized()
     // Row 1: logo + engine screen + preset display + master section.
     // Row 2: BPM -/+, transport, pattern, PRESETS, engine selector.
     auto header = area.removeFromTop (124);
-    subtitleLabel.setBounds (22, 50, 116, 14);
-    engineDisplay.setBounds (150, 8, 480, 56);
+    engineDisplay.setBounds (170, 8, 460, 56);
     topBarPresetDisplay.setBounds (644, 8, 220, 56);
     presetPrevButton.setBounds (872, 20, 44, 32);
     presetNextButton.setBounds (922, 20, 44, 32);
 
-    bpmDisplay.setBounds (22, 72, 90, 44);
-    tempoMinusButton.setBounds (116, 79, 28, 30);
-    tempoPlusButton.setBounds (148, 79, 28, 30);
-    playButton.setBounds (188, 74, 84, 40);
-    stopButton.setBounds (280, 74, 84, 40);
-    patternPrevButton.setBounds (380, 79, 26, 30);
-    patternDisplay.setBounds (410, 72, 70, 44);
-    patternNextButton.setBounds (484, 79, 26, 30);
-    presetsNavButton.setBounds (520, 79, 86, 30);
+    bpmDisplay.setBounds (22, 72, 100, 44);   // vertical drag: up/down = BPM
+    playButton.setBounds (136, 74, 56, 40);
+    stopButton.setBounds (200, 74, 56, 40);
+    patternPrevButton.setBounds (272, 79, 30, 30);
+    patternDisplay.setBounds (308, 72, 70, 44);
+    patternNextButton.setBounds (384, 79, 30, 30);
+    presetsNavButton.setBounds (426, 79, 86, 30);
 
-    int navX = 622;
+    int navX = 528;
     for (auto* b : navButtons)
     {
         const int w = (b->getButtonText() == "SEQUENCER") ? 150 : 110;
@@ -1049,13 +1051,15 @@ void Korv8AudioProcessorEditor::resized()
         navX += w + 12;
     }
 
+    // Master section: horizontal fader + horizontal meters.
     auto right = header.removeFromRight (200).reduced (12, 8);
-    meterR.setBounds (right.removeFromRight (14));
-    right.removeFromRight (6);
-    meterL.setBounds (right.removeFromRight (14));
-    right.removeFromRight (14);
-    masterFader.setBounds (right.removeFromBottom (26));
-    masterLabel.setBounds (right);
+    masterLabel.setBounds (right.removeFromTop (16));
+    right.removeFromTop (6);
+    meterL.setBounds (right.removeFromTop (10));
+    right.removeFromTop (4);
+    meterR.setBounds (right.removeFromTop (10));
+    right.removeFromTop (8);
+    masterFader.setBounds (right.removeFromBottom (28));
 
     // ---- Bottom: 16-step sequencer strip (always visible) -----------------------------
     seqPage.setBounds (area.removeFromBottom (160).reduced (14, 6));
@@ -1094,6 +1098,7 @@ void Korv8AudioProcessorEditor::resized()
         seqLockButton.setBounds (row.removeFromLeft (84).reduced (2, 0));
         row.removeFromLeft (6);
         seqClearButton.setBounds (row.removeFromLeft (84).reduced (2, 0));
+        subtitleLabel.setBounds (row.removeFromRight (80));
         statusLabel.setBounds (row);
     }
 

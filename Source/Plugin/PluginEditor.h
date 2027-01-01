@@ -88,12 +88,11 @@ private:
     PixelDisplay bpmDisplay;            // host or internal BPM, pixel font
     PixelDisplay patternDisplay;        // current pattern, pixel font
     PixelButton playButton { "PLAY" }, stopButton { "STOP" };
-    PixelButton tempoMinusButton { "-" }, tempoPlusButton { "+" };
     PixelButton patternPrevButton { "<" }, patternNextButton { ">" };
     PixelButton presetsNavButton { "PRESETS" };
     PixelButton presetPrevButton { "PRV" }, presetNextButton { "NXT" };
     PixelFader masterFader { false };
-    PixelMeter meterL { true, 16 }, meterR { true, 16 };
+    PixelMeter meterL { false, 16 }, meterR { false, 16 }; // horizontal master meters
 
     /** Mini-screen above the pages: current engine + key info. */
     PixelDisplay engineDisplay;

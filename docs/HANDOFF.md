@@ -1,6 +1,6 @@
-# KORV-8 — Handoff Notes (restart point: v0.17.0)
+# KORV-8 — Handoff Notes (restart point: v0.18.0)
 
-Last verified checkpoint: **v0.17.0** — build green, **232/232 tests pass**,
+Last verified checkpoint: **v0.18.0** — build green, **233/233 tests pass**,
 `auval -v aumu Kor8 Lolo` → AU VALIDATION SUCCEEDED, AU installed in
 `~/Library/Audio/Plug-Ins/Components/KORV-8.component`, standalone in
 `/Applications/KORV-8.app`.
@@ -137,3 +137,21 @@ Website copies: `docs/screenshots/korv-8-{synth,drums,presets}.png`.
 - GitHub release **v0.16.0** carries the small `KORV-8.dmg` (app +
   fleche.png arrow + Applications symlink, small window layout).
   The v0.15.0 DMG asset was deleted on user request.
+
+## v0.18.0 — PENDING DECISION (track -> panel navigation)
+User request (not yet implemented): remove the separate SYNTH and
+SEQUENCER panels; when a track is selected, open its panel directly:
+- drum track (KICK/CLAP/HAT-C) -> sequencer panel
+- tonal track (BASS/PAD/LEAD/LEAD 2/BASS 2) or synth -> synth panel
+"panels integrated into the track". Open design question: where do the
+tonal tracks' parameters stay editable (they currently live on the
+drums page)? Options discussed: auto-switch pages on track select,
+or merge into one track page. Nav buttons (SYNTH/SEQUENCER) are still
+present until the user confirms. Ask the user when they return.
+
+v0.18.0 top bar: pixel transport icons (triangle play / square stop),
+vertical-drag BPM (no -/+ buttons), tail-less pixel pattern chevrons,
+single playing-engine name (ANALOG/FM/WAVETABLE), horizontal master
+(fader + meters), logo dots beside the KORV-8 text, version at
+bottom-right. PixelButton::iconType + PixelDisplay::onVerticalDrag
+are the new component APIs.

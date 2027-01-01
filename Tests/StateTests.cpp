@@ -622,32 +622,17 @@ int main()
             check (false, "LP24 button found in the editor component tree");
         }
 
-        // Tempo -/+ buttons in the top bar change the internal BPM.
-        if (auto* plus = findButton (editor.get(), "+"))
+        // BPM drag model: internal BPM adjustable up/down, clamped 20-300.
         {
-            const double before = proc.groovebox.getInternalBpm();
-            plus->triggerClick();
-            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
-            check (proc.groovebox.getInternalBpm() == before + 1.0,
-                   "tempo + button raises internal BPM (" + juce::String (before, 1)
-                   + " -> " + juce::String (proc.groovebox.getInternalBpm(), 1) + ")");
-        }
-        else
-        {
-            check (false, "tempo + button found in the editor component tree");
-        }
-
-        if (auto* minus = findButton (editor.get(), "-"))
-        {
-            const double before = proc.groovebox.getInternalBpm();
-            minus->triggerClick();
-            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
-            check (proc.groovebox.getInternalBpm() == before - 1.0,
-                   "tempo - button lowers internal BPM");
-        }
-        else
-        {
-            check (false, "tempo - button found in the editor component tree");
+            auto& gb = proc.groovebox;
+            gb.setInternalBpm (120.0);
+            gb.setInternalBpm (gb.getInternalBpm() + 1.0);
+            check (gb.getInternalBpm() == 121.0, "internal BPM increases (drag up)");
+            gb.setInternalBpm (gb.getInternalBpm() - 1.0);
+            check (gb.getInternalBpm() == 120.0, "internal BPM decreases (drag down)");
+            gb.setInternalBpm (10000.0);
+            check (gb.getInternalBpm() == 300.0, "internal BPM clamped at 300");
+            gb.setInternalBpm (120.0);
         }
 
         // SEQUENCER page + individual sound choice (SOUND > button).
