@@ -1,5 +1,29 @@
 # KORV-8 — Changelog
 
+## [0.11.0] — Standalone groovebox focus, retuned kits & new presets (2027-01-07)
+
+KORV-8 is now positioned primarily as a **standalone techno groovebox
+application** (AU/VST3 remain available for DAWs). **60 factory presets**,
+all test-verified distinct and audible.
+
+### Kits retuned (kicks were too heavy/boomy)
+- All kit kicks retuned following punchy-kick design rules: fundamental
+  raised above 60 Hz, shorter pitch/amp tails, click + punch forward,
+  less drive and brighter tone (Hardgroove, Deep Techno, Industrial,
+  Minimal kits + Deep/Distorted Kick one-shots).
+- **New kits**: 808 Kit (controlled 808 character), 909 Kit (punchy
+  electronic), Groovy Funky Kit (syncopated, panned percussion).
+  Minimal Kit kick tightened.
+
+### New presets
+- Punchy Acid, Groovy Sub Bass, Funky Claw Stab, Deep Dub Keys,
+  Industrial FM Bass, Warehouse Lead — all verified audible and distinct.
+
+### Standalone
+- README now documents the standalone groovebox workflow: build
+  `KORV-8_Standalone`, press PLAY for the factory techno demo groove,
+  program steps, switch kits, play synth via computer keyboard/MIDI.
+
 ## [0.10.0] — Sampler engine: WAV import & sample playback (2027-01-06)
 
 Each of the 8 drum tracks can now play samples instead of (or as an

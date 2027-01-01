@@ -8,9 +8,27 @@ dub, industrial and experimental electronic music: a hybrid synthesizer
 a hardware-inspired step sequencer with parameter locks, a modulation matrix,
 a professional effects architecture, and a complete preset/project system.
 
-**Current status: v0.10.0 — sampler engine (WAV import, pitch/loop/
-reverse per track) on top of the v0.9.0 working step sequencer and the
-v0.8.0 pixel-art hardware layout.**
+**Current status: v0.11.0 — KORV-8 is a complete techno groovebox:
+standalone app + AU/VST3 plugin, working step sequencer (drums + synth
+bassline), sampler, 3-oscillator synth, FM, 60 factory presets and kits
+(808, 909, Groovy Funky, Minimal, Hardgroove, Deep Techno, Industrial).**
+
+## Standalone groovebox
+
+KORV-8 is primarily a **standalone groovebox application** — no DAW
+required. Build and run it with:
+
+```bash
+cmake --build build --target KORV-8_Standalone -j 10
+open build/KORV-8_artefacts/Release/Standalone/KORV-8.app
+```
+
+Workflow: press **PLAY** — the factory techno demo pattern (pattern 1)
+grooves immediately. Program steps on the bottom 16-step strip (click to
+toggle, mouse wheel edits synth-lane notes), switch kits in the PRESETS
+browser, and play the synth with the computer keyboard or a MIDI
+controller (drums on MIDI channel 10). The AU/VST3 plugin remains
+available for Logic Pro and other DAWs.
 See [docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
 and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
 Website captures: [docs/screenshots/](docs/screenshots/).
