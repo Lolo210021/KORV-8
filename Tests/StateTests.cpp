@@ -104,6 +104,19 @@ namespace
                     return false;
         return true;
     }
+
+    /** Saves a website-ready screenshot into docs/screenshots/. */
+    void saveWebsiteShot (const juce::Image& image, const juce::String& name)
+    {
+        const auto dir = juce::File (__FILE__).getParentDirectory()
+                              .getParentDirectory().getChildFile ("docs/screenshots");
+        dir.createDirectory();
+        auto copy = image; // writeImageToStream needs a non-const reference
+        juce::FileOutputStream stream (dir.getChildFile (name + ".png"));
+        juce::PNGImageFormat fmt;
+        if (stream.openedOk())
+            fmt.writeImageToStream (copy, stream);
+    }
 }
 
 int main()
@@ -441,9 +454,9 @@ int main()
         std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
         check (editor != nullptr, "editor created");
 
-        editor->setBounds (0, 0, 1280, 760);
+        editor->setBounds (0, 0, 1400, 940);
 
-        juce::Image img (juce::Image::RGB, 1280, 760, true);
+        juce::Image img (juce::Image::RGB, 1400, 940, true);
         {
             juce::Graphics g (img);
             editor->paintEntireComponent (g, false);
@@ -453,7 +466,7 @@ int main()
         // (borders #444, text #AAA, active white) above the #080808/#111111 background.
         int litPixels = 0;
         for (int y = 80; y < 108; ++y)
-            for (int x = 0; x < 1280; x += 2)
+            for (int x = 0; x < 1400; x += 2)
                 if (img.getPixelAt (x, y).getRed() > 60)
                     ++litPixels;
         check (litPixels > 100, "nav bar buttons render (lit pixels: "
@@ -475,6 +488,7 @@ int main()
         juce::PNGImageFormat fmt;
         check (stream.openedOk() && fmt.writeImageToStream (img, stream),
                "editor render saved to /tmp/korv_editor_render.png");
+        saveWebsiteShot (img, "korv-8-synth");
 
         // Switch to the PRESETS page via its nav button and render it too.
         std::function<juce::TextButton* (juce::Component*, const juce::String&)> findBtn =
@@ -497,7 +511,7 @@ int main()
             presetsNav->triggerClick();
             juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
 
-            juce::Image img2 (juce::Image::RGB, 1280, 760, true);
+            juce::Image img2 (juce::Image::RGB, 1400, 940, true);
             {
                 juce::Graphics g2 (img2);
                 editor->paintEntireComponent (g2, false);
@@ -505,7 +519,7 @@ int main()
 
             int presetPageLit = 0;
             for (int y = 130; y < 690; ++y)
-                for (int x = 0; x < 1280; x += 2)
+                for (int x = 0; x < 1400; x += 2)
                     if (img2.getPixelAt (x, y).getRed() > 60)
                         ++presetPageLit;
             check (presetPageLit > 2000, "PRESETS page renders (lit pixels: "
@@ -516,6 +530,7 @@ int main()
             juce::FileOutputStream stream2 (out2);
             check (stream2.openedOk() && fmt.writeImageToStream (img2, stream2),
                    "PRESETS page render saved to /tmp/korv_presets_render.png");
+            saveWebsiteShot (img2, "korv-8-presets");
         }
         else
         {
@@ -528,7 +543,7 @@ int main()
             drumsNav->triggerClick();
             juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
 
-            juce::Image img3 (juce::Image::RGB, 1280, 760, true);
+            juce::Image img3 (juce::Image::RGB, 1400, 940, true);
             {
                 juce::Graphics g3 (img3);
                 editor->paintEntireComponent (g3, false);
@@ -536,7 +551,7 @@ int main()
 
             int drumPageLit = 0;
             for (int y = 130; y < 690; ++y)
-                for (int x = 0; x < 1280; x += 2)
+                for (int x = 0; x < 1400; x += 2)
                     if (img3.getPixelAt (x, y).getRed() > 60)
                         ++drumPageLit;
             check (drumPageLit > 2000, "DRUMS page renders (lit pixels: "
@@ -547,6 +562,7 @@ int main()
             juce::FileOutputStream stream3 (out3);
             check (stream3.openedOk() && fmt.writeImageToStream (img3, stream3),
                    "DRUMS page render saved to /tmp/korv_drums_render.png");
+            saveWebsiteShot (img3, "korv-8-drums");
         }
         else
         {
@@ -559,7 +575,7 @@ int main()
     {
         Korv8AudioProcessor proc;
         std::unique_ptr<juce::AudioProcessorEditor> editor (proc.createEditor());
-        editor->setBounds (0, 0, 1280, 760);
+        editor->setBounds (0, 0, 1400, 940);
 
         // Recursively find a TextButton by its label in the component tree.
         std::function<juce::TextButton* (juce::Component*, const juce::String&)> findButton =
@@ -618,7 +634,13 @@ int main()
         check (factoryCount >= 20, "factory library contains " + juce::String (factoryCount) + " presets");
 
         for (const auto& cat : Korv::PresetManager::getCategories())
+        {
+            // "Favorites" is a virtual category: empty until the user
+            // favorites something (covered by a dedicated test below).
+            if (cat == Korv::PresetManager::favoritesCategory)
+                continue;
             check (pm.getNumEntriesInCategory (cat) > 0, "category has presets: " + cat);
+        }
 
         // Every factory preset: loads, is distinct, renders audible finite audio.
         juce::StringArray signatures;
@@ -963,6 +985,81 @@ int main()
             check (high > low * 3 / 2,
                    "kick pitch parameter changes tone (crossings " + juce::String (low)
                    + " -> " + juce::String (high) + ")");
+        }
+    }
+
+    // ---- 16. Groovebox transport, step grid & favorites ------------------------
+    std::cout << "\n-- Groovebox transport, steps & favorites\n";
+    {
+        Korv8AudioProcessor proc;
+        proc.prepareToPlay (44100.0, 512);
+        juce::AudioBuffer<float> buf (2, 512);
+        juce::MidiBuffer empty;
+        auto& gb = proc.groovebox;
+
+        // Transport: stopped = no step advance; start = 16th-note clock.
+        gb.stop();
+        for (int b = 0; b < 40; ++b)
+            proc.processBlock (buf, empty);
+        check (gb.getCurrentStep() == 0, "stopped transport: playhead stays at step 0");
+
+        gb.start();
+        check (gb.isPlaying(), "transport starts");
+        for (int b = 0; b < 40; ++b)
+            proc.processBlock (buf, empty);
+        check (gb.getCurrentStep() > 0, "playing transport: playhead advances (step "
+                                        + juce::String (gb.getCurrentStep()) + ")");
+        gb.stop();
+        check (! gb.isPlaying() && gb.getCurrentStep() == 0, "stop resets the playhead");
+
+        // Step grid data: toggle active steps and P-Locks per pattern/track.
+        gb.toggleStep (0, 0, 3);
+        gb.toggleStep (0, 0, 7);
+        gb.toggleLock (0, 0, 7);
+        check (gb.isStepActive (0, 0, 3) && gb.isStepActive (0, 0, 7),
+               "steps toggle on for the selected track");
+        check (! gb.isStepActive (0, 1, 3), "other tracks stay untouched");
+        check (gb.hasLock (0, 0, 7) && ! gb.hasLock (0, 0, 3),
+               "P-Locks toggle independently of steps");
+        gb.toggleStep (0, 0, 3);
+        check (! gb.isStepActive (0, 0, 3), "step toggles back off");
+
+        // Patterns are independent.
+        gb.setPattern (1);
+        check (! gb.isStepActive (1, 0, 7), "pattern 2 starts empty");
+        gb.toggleStep (1, 0, 7);
+        gb.setPattern (0);
+        check (gb.isStepActive (0, 0, 7) && gb.isStepActive (1, 0, 7),
+               "patterns keep independent step data");
+        gb.clearPattern (1);
+        check (! gb.isStepActive (1, 0, 7), "clearPattern empties the pattern");
+
+        // Length selection (16/32/64) stays within the model.
+        gb.setLength (32);
+        check (gb.getLength() == 32, "length 32 selectable");
+        gb.setLength (64);
+        check (gb.getLength() == 64, "length 64 selectable");
+        gb.setLength (16);
+
+        // Favorites: toggle, virtual category, persistence file.
+        auto& pm = proc.getPresetManager();
+        pm.refresh();
+        const auto* entry = pm.getEntryInCategory ("Bass", 0);
+        check (entry != nullptr, "Bass category has a preset to favorite");
+        if (entry != nullptr)
+        {
+            // Start from a clean slate for this entry (the favorites file
+            // may persist between test runs).
+            pm.setFavorite (*entry, false);
+            const auto favCountBefore = pm.getNumEntriesInCategory (
+                Korv::PresetManager::favoritesCategory);
+            pm.setFavorite (*entry, true);
+            check (pm.isFavorite (*entry), "favorite flag set");
+            check (pm.getNumEntriesInCategory (Korv::PresetManager::favoritesCategory)
+                       == favCountBefore + 1,
+                   "Favorites virtual category lists the preset");
+            pm.setFavorite (*entry, false);
+            check (! pm.isFavorite (*entry), "favorite flag cleared");
         }
     }
 

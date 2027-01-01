@@ -66,7 +66,7 @@ private:
                              bool isMouseOverButton, bool isButtonDown) override
         {
             juce::ignoreUnused (isMouseOverButton, isButtonDown);
-            g.setFont (juce::Font (juce::FontOptions (12.0f, juce::Font::bold)));
+            g.setFont (Theme::uiFont (12.0f));
             g.setColour (button.getToggleState() ? Theme::activeInvert
                                                  : button.findColour (juce::TextButton::textColourOffId));
             g.drawText (button.getButtonText(), button.getLocalBounds().reduced (4, 0),

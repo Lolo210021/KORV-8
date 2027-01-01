@@ -8,10 +8,11 @@ dub, industrial and experimental electronic music: a hybrid synthesizer
 a hardware-inspired step sequencer with parameter locks, a modulation matrix,
 a professional effects architecture, and a complete preset/project system.
 
-**Current status: v0.6.0 — procedural drum engine, DRUMS page, simplified
-monochrome UI & 43 presets (incl. drum kits).**
+**Current status: v0.7.0 — pixel-art design system & hardware groovebox
+layout (16-step sequencer always at the bottom).**
 See [docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
 and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
+Website captures: [docs/screenshots/](docs/screenshots/).
 
 ## Implemented so far
 

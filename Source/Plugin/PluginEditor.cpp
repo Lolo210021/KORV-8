@@ -16,15 +16,42 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 {
     setLookAndFeel (&monoLookAndFeel);
 
-    // ---- Top bar -------------------------------------------------------------
+    // ---- Top bar (design system v0.7.0) --------------------------------------
     subtitleLabel.setText (juce::String ("HYBRID GROOVEBOX  ") + Korv::Theme::middot()
-                               + "  v0.6.0", juce::dontSendNotification);
+                               + "  v0.7.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (11.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
 
-    addAndMakeVisible (statusDisplay);
     addAndMakeVisible (topBarPresetDisplay);
+    addAndMakeVisible (bpmDisplay);
+    addAndMakeVisible (patternDisplay);
+
+    playButton.onClick = [this] { processor.groovebox.start(); };
+    stopButton.onClick = [this] { processor.groovebox.stop(); };
+    addAndMakeVisible (playButton);
+    addAndMakeVisible (stopButton);
+
+    patternPrevButton.onClick = [this]
+    {
+        auto& gb = processor.groovebox;
+        gb.setPattern ((gb.getPattern() + Korv::Groovebox::numPatterns - 1)
+                       % Korv::Groovebox::numPatterns);
+        refreshSequencerGrid();
+    };
+    patternNextButton.onClick = [this]
+    {
+        auto& gb = processor.groovebox;
+        gb.setPattern ((gb.getPattern() + 1) % Korv::Groovebox::numPatterns);
+        refreshSequencerGrid();
+    };
+    addAndMakeVisible (patternPrevButton);
+    addAndMakeVisible (patternNextButton);
+
+    presetsNavButton.onClick = [this] { showPage (2); };
+    addAndMakeVisible (presetsNavButton);
+
+    addAndMakeVisible (engineDisplay);
 
     masterLabel.setText ("MASTER", juce::dontSendNotification);
     masterLabel.setFont (Korv::Theme::uiFont (10.0f));
@@ -39,8 +66,18 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     addAndMakeVisible (meterL);
     addAndMakeVisible (meterR);
 
-    // ---- Navigation (kept minimal: 5 sections, no nested menus) -------------------
-    const juce::StringArray pageNames { "SYNTH", "DRUMS", "SEQUENCER", "FX", "PRESETS" };
+    // ---- Sequencer strip indicators (children of seqPage: strip-local coords) ----
+    seqPage.addAndMakeVisible (voiceDisplay);
+    for (auto& led : trackLeds)
+        seqPage.addAndMakeVisible (led);
+
+    statusLabel.setFont (Korv::Theme::uiFont (10.0f, false));
+    statusLabel.setColour (juce::Label::textColourId, textSecondary);
+    statusLabel.setJustificationType (juce::Justification::centredRight);
+    seqPage.addAndMakeVisible (statusLabel);
+
+    // ---- Engine selector (hardware buttons under the engine screen) --------------
+    const juce::StringArray pageNames { "SYNTH", "DRUMS" };
     for (int i = 0; i < pageNames.size(); ++i)
     {
         auto* b = navButtons.add (new PixelButton (pageNames[i]));
@@ -70,7 +107,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     synthPage.addAndMakeVisible (waveformDisplay);
     synthPage.addAndMakeVisible (envelopeDisplay);
-    synthPage.addAndMakeVisible (voiceDisplay);
+    synthPage.addAndMakeVisible (voiceDisplaySynth);
 
     styleKnob (oscLevelKnob, "Osc Level", 1.0);
     styleKnob (subKnob,       "Sub",       0.0);
@@ -160,7 +197,8 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     nextButton.onClick = [this] { stepPreset (+1); };
     saveButton.onClick = [this] { saveCurrentPreset(); };
     deleteButton.onClick = [this] { deleteSelectedPreset(); };
-    for (auto* b : { &prevButton, &nextButton, &saveButton, &deleteButton })
+    favButton.onClick = [this] { toggleFavoriteSelected(); };
+    for (auto* b : { &prevButton, &nextButton, &saveButton, &deleteButton, &favButton })
         presetsPage.addAndMakeVisible (b);
 
     presetNameEditor.setMultiLine (false);
@@ -206,16 +244,57 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     trackSelector.selectTrack (0); // triggers the initial bindDrumTrack (0)
 
-    // ---- Placeholder for not-yet-implemented pages -----------------------------------
-    addAndMakeVisible (placeholderPanel);
-    addAndMakeVisible (placeholderDisplay);
+    // ---- SEQUENCER strip (always visible at the bottom, 16 steps) -------------------
+    addAndMakeVisible (seqPage);
+    seqPage.addAndMakeVisible (seqTrackSelector);
+    seqTrackSelector.onSelect = [this] (int t)
+    {
+        seqSelectedTrack = t;
+        refreshSequencerGrid();
+        updateSequencerStatus();
+    };
+
+    seqLockButton.onClick = [this]
+    {
+        seqLockMode = ! seqLockMode;
+        seqLockButton.setToggleState (seqLockMode, juce::dontSendNotification);
+        updateSequencerStatus();
+    };
+    seqClearButton.onClick = [this]
+    {
+        processor.groovebox.clearPattern (processor.groovebox.getPattern());
+        refreshSequencerGrid();
+    };
+    seqPage.addAndMakeVisible (seqLockButton);
+    seqPage.addAndMakeVisible (seqClearButton);
+    seqPage.addAndMakeVisible (seqStatusDisplay);
+
+    for (int i = 0; i < Korv::Groovebox::maxSteps; ++i)
+    {
+        seqSteps[i].setStepNumber (i + 1);
+        seqSteps[i].onClick = [this, i]
+        {
+            const int pat = processor.groovebox.getPattern();
+            if (seqLockMode)
+                processor.groovebox.toggleLock (pat, seqSelectedTrack, i);
+            else
+                processor.groovebox.toggleStep (pat, seqSelectedTrack, i);
+            refreshSequencerGrid();
+        };
+        seqPage.addAndMakeVisible (seqSteps[i]);
+    }
+
+    seqTrackSelector.selectTrack (0);
+    refreshSequencerGrid();
+    updateSequencerStatus();
 
     // All components exist now: setSize() triggers the first full layout.
     setResizable (true, true);
-    setResizeLimits (1080, 680, 1920, 1200);
-    setSize (1280, 760);
+    setResizeLimits (1240, 840, 1920, 1200);
+    setSize (1400, 940);
 
     showPage (0);
+    timerCallback(); // populate all readouts immediately (no empty screens)
     startTimer (66); // ~15 Hz UI feedback
 }
 
@@ -311,7 +390,10 @@ void Korv8AudioProcessorEditor::loadPresetRow (int row)
         return;
 
     if (const auto* entry = processor.getPresetManager().getEntryInCategory (currentCategory, row))
+    {
         processor.getPresetManager().loadPreset (*entry);
+        flashPresetDisplay();
+    }
 }
 
 void Korv8AudioProcessorEditor::stepPreset (int direction)
@@ -325,6 +407,7 @@ void Korv8AudioProcessorEditor::stepPreset (int direction)
         presetList.selectRow (newIndex);
         suppressPresetLoad = false;
         presetList.scrollToEnsureRowIsOnscreen (newIndex);
+        flashPresetDisplay();
     }
 }
 
@@ -452,6 +535,62 @@ void Korv8AudioProcessorEditor::bindDrumTrack (int track)
 }
 
 //==============================================================================
+// Sequencer page logic
+//==============================================================================
+
+void Korv8AudioProcessorEditor::refreshSequencerGrid()
+{
+    auto& gb = processor.groovebox;
+    const int pat = gb.getPattern();
+    const int len = gb.getLength();
+
+    for (int i = 0; i < Korv::Groovebox::maxSteps; ++i)
+    {
+        seqSteps[i].setVisible (i < len);
+        seqSteps[i].setActive (gb.isStepActive (pat, seqSelectedTrack, i));
+        seqSteps[i].setHasParameterLocks (gb.hasLock (pat, seqSelectedTrack, i));
+    }
+    repaint();
+}
+
+void Korv8AudioProcessorEditor::updateSequencerStatus()
+{
+    auto& gb = processor.groovebox;
+    const int len = gb.getLength();
+    const int current = gb.getCurrentStep();
+    const auto dot = Korv::Theme::middot();
+
+    seqStatusDisplay.setMainText (juce::String ("PAT ") + juce::String (gb.getPattern() + 1)
+                                      + "  STEP " + juce::String (current + 1) + "/"
+                                      + juce::String (len), 2);
+    seqStatusDisplay.setSubText (juce::String (Korv::Drums::getTrackDef (seqSelectedTrack).name)
+                                 + "  " + dot + "  "
+                                 + (seqLockMode ? "P-LOCK MODE" : "STEP MODE")
+                                 + (gb.isPlaying() ? "" : "  " + dot + "  STOPPED"));
+}
+
+//==============================================================================
+// Preset favorites + change feedback
+//==============================================================================
+
+void Korv8AudioProcessorEditor::toggleFavoriteSelected()
+{
+    const int row = presetList.getSelectedRow();
+    auto& pm = processor.getPresetManager();
+
+    if (auto* e = pm.getEntryInCategory (currentCategory, row))
+    {
+        pm.setFavorite (*e, ! pm.isFavorite (*e));
+        refreshPresetList (row);
+    }
+}
+
+void Korv8AudioProcessorEditor::flashPresetDisplay()
+{
+    presetFlashFrames = 3; // ~200 ms inverted flash on preset change
+}
+
+//==============================================================================
 
 void Korv8AudioProcessorEditor::timerCallback()
 {
@@ -459,22 +598,38 @@ void Korv8AudioProcessorEditor::timerCallback()
     const double bpm = processor.getHostBpm();
     const bool playing = processor.isHostPlaying();
     const int voices = processor.getActiveVoiceCount();
+    const auto dot = Korv::Theme::middot();
 
-    statusDisplay.setMainText (bpm > 0.0 ? juce::String (bpm, 1) : "--.-", 3);
+    // BPM readout: host tempo when available, internal BPM otherwise.
+    if (bpm > 0.0)
+    {
+        bpmDisplay.setMainText (juce::String (bpm, 1), 3);
+        bpmDisplay.setSubText (playing ? "HOST · PLAYING" : "HOST · STOPPED");
+    }
+    else
+    {
+        bpmDisplay.setMainText (juce::String (processor.groovebox.getInternalBpm(), 0), 3);
+        bpmDisplay.setSubText ("INTERNAL BPM");
+    }
 
-    const juce::String dot = Korv::Theme::middot();
-    juce::String statusLine = bpm > 0.0
-        ? juce::String ("HOST SYNC ") + dot + (playing ? " PLAYING" : " STOPPED")
-        : juce::String ("NO HOST CLOCK");
-    statusLine += "  " + dot + "  VOICES " + juce::String (voices) + "/16";
-    statusDisplay.setSubText (statusLine);
-
-    // Current preset name, always visible (top bar + presets page).
+    // Current preset name, always visible (top bar + presets page),
+    // with a short inverted flash when the preset changes.
     const auto& presets = processor.getPresetManager();
     topBarPresetDisplay.setMainText (presets.getCurrentPresetName(), 2);
     topBarPresetDisplay.setSubText (presets.getCurrentCategory().toUpperCase());
     currentPresetDisplay.setMainText (presets.getCurrentPresetName(), 2);
     currentPresetDisplay.setSubText (presets.getCurrentCategory().toUpperCase());
+    topBarPresetDisplay.setInverted (presetFlashFrames > 0);
+    if (presetFlashFrames > 0)
+        --presetFlashFrames;
+
+    // Transport buttons + pattern readout.
+    const bool seqPlaying = processor.groovebox.isPlaying();
+    playButton.setToggleState (seqPlaying, juce::dontSendNotification);
+    stopButton.setToggleState (! seqPlaying, juce::dontSendNotification);
+    patternDisplay.setMainText (juce::String ("PAT ")
+                                    + juce::String (processor.groovebox.getPattern() + 1), 2);
+    patternDisplay.setSubText ("8 PATTERNS");
 
     // Master output meters (real measured peaks).
     meterL.setLevel (processor.getOutputPeak (0));
@@ -484,6 +639,28 @@ void Korv8AudioProcessorEditor::timerCallback()
     if (drumPage.isVisible())
         drumTrackMeter.setLevel (processor.getDrumPeak (selectedDrumTrack));
 
+    // Bottom bar: voice count, per-track activity LEDs, status line.
+    voiceDisplay.setMainText (juce::String (voices) + "/16", 2);
+    voiceDisplay.setSubText ("VOICES");
+    for (int t = 0; t < Korv::Drums::numTracks; ++t)
+        trackLeds[(size_t) t].setLevel (processor.getDrumPeak (t));
+
+    statusLabel.setText (juce::String ((int) processor.getSampleRate()) + " HZ  "
+                             + dot + "  BLOCK " + juce::String (processor.getBlockSize())
+                             + "  " + dot + "  "
+                             + (playing ? "HOST PLAYING"
+                                        : (bpm > 0.0 ? "HOST STOPPED" : "NO HOST CLOCK")),
+                         juce::dontSendNotification);
+
+    // Sequencer page: animated playhead + status readout.
+    if (seqPage.isVisible())
+    {
+        const int current = processor.groovebox.getCurrentStep();
+        for (int i = 0; i < Korv::Groovebox::maxSteps; ++i)
+            seqSteps[(size_t) i].setPlaying (seqPlaying && i == current);
+        updateSequencerStatus();
+    }
+
     // Synth page feedback.
     const auto& params = processor.parameters;
     waveformDisplay.setWaveformType ((int) params.getRawParameterValue (Korv::ParamIDs::waveform)->load());
@@ -491,8 +668,8 @@ void Korv8AudioProcessorEditor::timerCallback()
                              params.getRawParameterValue (Korv::ParamIDs::decay)->load(),
                              params.getRawParameterValue (Korv::ParamIDs::sustain)->load(),
                              params.getRawParameterValue (Korv::ParamIDs::release)->load());
-    voiceDisplay.setMainText (juce::String (voices), 3);
-    voiceDisplay.setSubText ("VOICES / 16");
+    voiceDisplaySynth.setMainText (juce::String (voices), 3);
+    voiceDisplaySynth.setSubText ("VOICES / 16");
 
     updateChoiceGroup (waveformButtons, Korv::ParamIDs::waveform);
     updateChoiceGroup (filterTypeButtons, Korv::ParamIDs::filterType);
@@ -501,6 +678,8 @@ void Korv8AudioProcessorEditor::timerCallback()
 
 void Korv8AudioProcessorEditor::showPage (int index)
 {
+    // 0 = SYNTH engine screen, 1 = DRUM engine screen, 2 = PRESET browser.
+    // The 16-step sequencer strip stays visible at the bottom in every view.
     if (index == currentPage)
         return;
 
@@ -508,29 +687,33 @@ void Korv8AudioProcessorEditor::showPage (int index)
 
     const bool isSynth = (index == 0);
     const bool isDrums = (index == 1);
-    const bool isPresets = (index == 4);
-    const bool isPlaceholder = ! isSynth && ! isDrums && ! isPresets;
+    const bool isPresets = (index == 2);
 
     synthPage.setVisible (isSynth);
     drumPage.setVisible (isDrums);
     presetsPage.setVisible (isPresets);
-    placeholderPanel.setVisible (isPlaceholder);
-    placeholderDisplay.setVisible (isPlaceholder);
 
-    if (isPlaceholder)
+    if (isSynth)
     {
-        static const char* pageNames[] = { "", "", "SEQUENCER", "FX", "" };
-        static const char* pagePhases[] = { "", "",
-            "STEP SEQUENCER · P-LOCKS · IN DEVELOPMENT",
-            "EFFECTS · DELAY/REVERB/DISTORTION · IN DEVELOPMENT",
-            ""
-        };
-        placeholderDisplay.setMainText (pageNames[index], 4);
-        placeholderDisplay.setSubText (juce::String::fromUTF8 (pagePhases[index]));
+        engineDisplay.setMainText ("ANALOG + FM", 3);
+        engineDisplay.setSubText ("16-VOICE HYBRID SYNTHESIZER");
+    }
+    else if (isDrums)
+    {
+        engineDisplay.setMainText ("DRUM ENGINE", 3);
+        engineDisplay.setSubText (juce::String ("8 PROCEDURAL TRACKS  ")
+                                  + Korv::Theme::middot() + "  MIDI CH 10");
+    }
+    else
+    {
+        engineDisplay.setMainText ("PRESET BROWSER", 3);
+        engineDisplay.setSubText (juce::String ("FACTORY + USER PRESETS  ")
+                                  + Korv::Theme::middot() + "  FAVORITES");
     }
 
     for (int i = 0; i < navButtons.size(); ++i)
         navButtons[i]->setToggleState (i == index, juce::dontSendNotification);
+    presetsNavButton.setToggleState (isPresets, juce::dontSendNotification);
 }
 
 void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
@@ -545,32 +728,34 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
     g.drawLine (0.0f, 76.0f, (float) getWidth(), 76.0f);
 
     // Pixel-font logo.
-    PixelFont::drawText (g, "KORV-8", 22, 16, 4, textPrimary);
+    PixelFont::drawText (g, "KORV-8", 22, 14, 4, textPrimary);
 
     // Pixel decoration: small square glyph next to the logo.
     g.setColour (textSecondary);
     for (int i = 0; i < 4; ++i)
-        g.fillRect (22 + i * 8, 48, 5, 5);
-
-    // ---- Navigation bar -----------------------------------------------------------
-    auto navBar = getLocalBounds().removeFromTop (76 + 36).removeFromBottom (36);
-    g.setColour (panel);
-    g.fillRect (navBar);
-    g.setColour (border);
-    g.drawLine (0.0f, 112.0f, (float) getWidth(), 112.0f);
+        g.fillRect (22 + i * 8, 46, 5, 5);
 }
 
 void Korv8AudioProcessorEditor::resized()
 {
     auto area = getLocalBounds();
 
-    // ---- Top bar -------------------------------------------------------------------
+    // ---- Top bar (76 px): logo, preset, BPM, transport, pattern, PRESETS -------------
     auto topBar = area.removeFromTop (76);
-    subtitleLabel.setBounds (22, 52, 260, 16);
-    statusDisplay.setBounds (290, 10, 260, 56);
-    topBarPresetDisplay.setBounds (560, 10, juce::jmax (100, getWidth() - 560 - 320), 56);
+    subtitleLabel.setBounds (22, 54, 260, 16);
+    topBarPresetDisplay.setBounds (150, 8, 250, 60);
+    bpmDisplay.setBounds (412, 8, 120, 60);
 
-    auto right = topBar.removeFromRight (310).reduced (12, 10);
+    playButton.setBounds (546, 14, 64, 30);
+    stopButton.setBounds (616, 14, 64, 30);
+
+    patternPrevButton.setBounds (694, 14, 26, 30);
+    patternDisplay.setBounds (726, 8, 76, 60);
+    patternNextButton.setBounds (808, 14, 26, 30);
+
+    presetsNavButton.setBounds (846, 14, 86, 30);
+
+    auto right = topBar.removeFromRight (200).reduced (12, 8);
     meterR.setBounds (right.removeFromRight (14));
     right.removeFromRight (6);
     meterL.setBounds (right.removeFromRight (14));
@@ -578,19 +763,53 @@ void Korv8AudioProcessorEditor::resized()
     masterFader.setBounds (right.removeFromBottom (26));
     masterLabel.setBounds (right);
 
-    // ---- Navigation ------------------------------------------------------------------
-    auto navBar = area.removeFromTop (36);
-    const int navWidth = navBar.getWidth() / juce::jmax (1, navButtons.size());
-    for (auto* b : navButtons)
-        b->setBounds (navBar.removeFromLeft (navWidth).reduced (3, 5));
+    // ---- Bottom: 16-step sequencer strip (always visible) -----------------------------
+    seqPage.setBounds (area.removeFromBottom (148).reduced (14, 6));
 
-    // ---- Content -----------------------------------------------------------------------
+    // ---- Center: engine screen + hardware engine selector + engine page ----------------
     auto content = area.reduced (14);
+
+    // One hardware row: engine mini-screen + engine selector buttons.
+    auto engineRow = content.removeFromTop (44);
+    auto selectorRow = engineRow.removeFromRight (232);
+    engineRow.removeFromRight (10);
+    engineDisplay.setBounds (engineRow);
+    for (auto* b : navButtons)
+        b->setBounds (selectorRow.removeFromLeft (110).reduced (2, 0));
+    content.removeFromTop (10);
+
     synthPage.setBounds (content);
     drumPage.setBounds (content);
     presetsPage.setBounds (content);
-    placeholderPanel.setBounds (content);
-    placeholderDisplay.setBounds (content.reduced (40, 120));
+
+    // ---- Sequencer strip layout ---------------------------------------------------------
+    {
+        auto r = seqPage.getLocalBounds();
+        seqTrackSelector.setBounds (r.removeFromTop (40));
+        r.removeFromTop (6);
+
+        // 16 step cells in a single hardware row.
+        constexpr int gap = 6;
+        const int cellW = (r.getWidth() - 15 * gap) / 16;
+        for (int i = 0; i < 16; ++i)
+            seqSteps[i].setBounds (r.getX() + i * (cellW + gap), r.getY(), cellW, 48);
+        r.removeFromTop (48);
+        r.removeFromTop (6);
+
+        // Status row: pattern/step readout, voices, track LEDs, lock/clear, status.
+        auto row = r;
+        seqStatusDisplay.setBounds (row.removeFromLeft (280));
+        row.removeFromLeft (10);
+        voiceDisplay.setBounds (row.removeFromLeft (96));
+        row.removeFromLeft (10);
+        for (auto& led : trackLeds)
+            led.setBounds (row.removeFromLeft (22).reduced (0, 7));
+        row.removeFromLeft (12);
+        seqLockButton.setBounds (row.removeFromLeft (84).reduced (2, 0));
+        row.removeFromLeft (6);
+        seqClearButton.setBounds (row.removeFromLeft (84).reduced (2, 0));
+        statusLabel.setBounds (row);
+    }
 
     // ---- DRUMS page layout ------------------------------------------------------------
     {
@@ -825,6 +1044,8 @@ void Korv8AudioProcessorEditor::resized()
             saveButton.setBounds (row.removeFromLeft (78).reduced (2, 0));
             row.removeFromLeft (6);
             deleteButton.setBounds (row.removeFromLeft (78).reduced (2, 0));
+            row.removeFromLeft (6);
+            favButton.setBounds (row.removeFromLeft (78).reduced (2, 0));
 
             bottom.removeFromTop (8);
             currentPresetDisplay.setBounds (bottom);

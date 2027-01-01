@@ -17,6 +17,7 @@
 #include "UI/Components/PixelPanel.h"
 #include "UI/Components/PixelStepButton.h"
 #include "UI/Components/PixelTrackSelector.h"
+#include "UI/Components/PixelIndicator.h"
 
 class Korv8AudioProcessorEditor final : public juce::AudioProcessorEditor,
                                         private juce::Timer
@@ -47,10 +48,16 @@ private:
     void stepPreset (int direction);
     void saveCurrentPreset();
     void deleteSelectedPreset();
+    void toggleFavoriteSelected();
+    void flashPresetDisplay();
     void showMessage (const juce::String& title, const juce::String& message);
 
     // ---- Drum page helpers ------------------------------------------------------
     void bindDrumTrack (int track);
+
+    // ---- Sequencer page helpers ---------------------------------------------------
+    void refreshSequencerGrid();
+    void updateSequencerStatus();
 
     Korv8AudioProcessor& processor;
 
@@ -68,15 +75,25 @@ private:
     // Declared first: outlives every component that references it.
     Korv::UI::MonoLookAndFeel monoLookAndFeel;
 
-    // ---- Top bar ------------------------------------------------------------
+    // ---- Top bar (design system v0.7.0) ------------------------------------------
     juce::Label subtitleLabel, masterLabel;
-    PixelDisplay statusDisplay;
-    PixelDisplay topBarPresetDisplay;
+    PixelDisplay topBarPresetDisplay;   // current preset name + category
+    PixelDisplay bpmDisplay;            // host or internal BPM, pixel font
+    PixelDisplay patternDisplay;        // current pattern, pixel font
+    PixelButton playButton { "PLAY" }, stopButton { "STOP" };
+    PixelButton patternPrevButton { "<" }, patternNextButton { ">" };
+    PixelButton presetsNavButton { "PRESETS" };
     PixelFader masterFader { false };
     PixelMeter meterL { true, 16 }, meterR { true, 16 };
 
-    // ---- Navigation -----------------------------------------------------------
+    /** Mini-screen above the pages: current engine + key info. */
+    PixelDisplay engineDisplay;
+
+    // ---- Navigation (hardware engine selector, under the engine screen) --------
     juce::OwnedArray<PixelButton> navButtons;
+    PixelDisplay voiceDisplay;
+    std::array<Korv::UI::PixelIndicator, Korv::Drums::numTracks> trackLeds;
+    juce::Label statusLabel;
 
     // ---- SYNTH page ------------------------------------------------------------
     juce::Component synthPage;
@@ -91,7 +108,7 @@ private:
 
     PixelWaveform waveformDisplay;
     PixelEnvelope envelopeDisplay;
-    PixelDisplay voiceDisplay;
+    PixelDisplay voiceDisplaySynth;
 
     PixelKnob oscLevelKnob, subKnob, noiseKnob, glideKnob;
     PixelKnob fmLevelKnob, fmRatioKnob, fmIndexKnob;
@@ -146,17 +163,24 @@ private:
                 g.drawRect (0, 0, width, height, 1);
             }
 
-            // User presets get a small white square marker.
+            // User presets get a small white square marker on the left.
             if (! e->isFactory)
             {
                 g.setColour (rowIsSelected ? activeInvert : active);
                 g.fillRect (8, height / 2 - 3, 6, 6);
             }
 
+            // Favorites get a marker on the right.
+            if (processor.getPresetManager().isFavorite (*e))
+            {
+                g.setColour (rowIsSelected ? activeInvert : active);
+                g.fillRect (width - 16, height / 2 - 3, 6, 6);
+            }
+
             g.setColour (rowIsSelected ? activeInvert
                                        : (e->isFactory ? textSecondary : textPrimary));
             g.setFont (Korv::Theme::uiFont (13.0f, rowIsSelected));
-            g.drawText (e->name, 24, 0, width - 28, height,
+            g.drawText (e->name, 24, 0, width - 44, height,
                         juce::Justification::centredLeft, true);
         }
 
@@ -177,13 +201,14 @@ private:
     PresetListModel presetListModel;
     juce::ListBox presetList;
     PixelButton prevButton { "PREV" }, nextButton { "NEXT" };
-    PixelButton saveButton { "SAVE" }, deleteButton { "DEL" };
+    PixelButton saveButton { "SAVE" }, deleteButton { "DEL" }, favButton { "FAV" };
     juce::TextEditor presetNameEditor;
     PixelDisplay currentPresetDisplay;
     juce::Label presetNameLabel;
 
     juce::String currentCategory { "Bass" };
     bool suppressPresetLoad = false;
+    int presetFlashFrames = 0;
 
     // ---- DRUMS page ---------------------------------------------------------------
     juce::Component drumPage;
@@ -206,9 +231,16 @@ private:
     std::unique_ptr<SliderAttachment> drumVolumeAttachment, drumPanAttachment;
     std::unique_ptr<ButtonAttachment> drumMuteAttachment, drumSoloAttachment;
 
-    // ---- Placeholder for not-yet-implemented pages ------------------------------
-    PixelPanel placeholderPanel { "Module" };
-    PixelDisplay placeholderDisplay;
+    // ---- SEQUENCER strip (always visible at the bottom, 16 steps) -------------------
+    juce::Component seqPage;
+    Korv::UI::PixelTrackSelector seqTrackSelector { Korv::Drums::numTracks,
+        juce::StringArray { "KICK", "SNARE", "CLAP", "HAT-C", "HAT-O", "PERC-A", "PERC-B", "FLEX" } };
+    PixelButton seqLockButton { "P-LOCK" }, seqClearButton { "CLEAR" };
+    PixelDisplay seqStatusDisplay;
+    std::array<Korv::UI::PixelStepButton, Korv::Groovebox::maxSteps> seqSteps;
+
+    int seqSelectedTrack = 0;
+    bool seqLockMode = false;
 
     std::unique_ptr<SliderAttachment> masterAttachment;
     std::unique_ptr<SliderAttachment> oscLevelAttachment;

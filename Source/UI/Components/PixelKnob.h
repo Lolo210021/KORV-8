@@ -2,16 +2,19 @@
 
 #include <JuceHeader.h>
 #include "../Theme.h"
+#include "../PixelFont.h"
 
 namespace Korv::UI
 {
 
 /**
     PixelKnob — rotary control with a pixelated circular outline, segmented
-    pixel value arc, square pointer and numeric readout.
+    pixel value arc, square pointer and a pixel-font numeric readout.
 
-    Built on juce::Slider so APVTS attachments, DAW automation, mouse wheel,
-    keyboard entry and double-click reset all keep working.
+    Built on juce::Slider so APVTS attachments, DAW automation, mouse wheel
+    and double-click reset all keep working. The numeric readout is drawn
+    with the custom 3x5 PixelFont (hardware readout style) instead of the
+    default JUCE text box.
     Interaction: vertical drag; hold SHIFT for fine adjustment (15% rate);
     double-click resets to the default value.
 */
@@ -21,7 +24,7 @@ public:
     PixelKnob()
     {
         setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-        setTextBoxStyle (juce::Slider::TextBoxBelow, false, 84, 18);
+        setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
         setLookAndFeel (&lookAndFeel);
         setDoubleClickReturnValue (true, 0.0);
     }
@@ -29,6 +32,32 @@ public:
     ~PixelKnob() override { setLookAndFeel (nullptr); }
 
     void setDefaultValue (double value) { setDoubleClickReturnValue (true, value); }
+
+    /** Paints the rotary in pixel style + the value in the pixel font. */
+    void paint (juce::Graphics& g) override
+    {
+        auto area = getLocalBounds();
+        auto valueArea = area.removeFromBottom (18);
+
+        const auto params = getRotaryParameters();
+        const float sliderPos = (float) valueToProportionOfLength (getValue());
+        lookAndFeel.drawRotarySlider (g, area.getX(), area.getY(),
+                                      area.getWidth(), area.getHeight(),
+                                      sliderPos, params.startAngleRadians,
+                                      params.endAngleRadians, *this);
+
+        PixelFont::drawTextCentred (g, formatValue (getValue()), valueArea,
+                                    2, Theme::textPrimary);
+    }
+
+    /** Compact hardware-style value formatting (pixel font charset). */
+    static juce::String formatValue (double v)
+    {
+        const double a = std::abs (v);
+        if (a >= 1000.0) return juce::String ((juce::int64) std::llround (v));
+        if (a >= 100.0)  return juce::String (v, 1);
+        return juce::String (v, 2);
+    }
 
     // ---- Fine adjustment: fully manual drag so SHIFT works mid-gesture ----
     void mouseDown (const juce::MouseEvent& e) override

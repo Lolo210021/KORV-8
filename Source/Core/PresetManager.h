@@ -51,6 +51,15 @@ public:
     bool selectRelative (const juce::String& category, int currentIndex,
                          int direction, int& newIndex);
 
+    // ---- Favorites -------------------------------------------------------------
+    /** Stable key identifying an entry across sessions. */
+    static juce::String favoriteKey (const PresetEntry& entry);
+    bool isFavorite (const PresetEntry& entry) const;
+    void setFavorite (const PresetEntry& entry, bool shouldBeFavorite);
+
+    /** Virtual category listing all favorited presets. */
+    static const juce::String favoritesCategory;
+
     juce::String getCurrentPresetName() const { return currentPresetName; }
     void setCurrentPresetName (const juce::String& name) { currentPresetName = name; }
     juce::String getCurrentCategory() const { return currentCategory; }
@@ -67,8 +76,13 @@ private:
     bool applyValueString (const juce::String& values);
     juce::String captureValueString() const;
 
+    juce::File getFavoritesFile() const;
+    void loadFavorites();
+    void saveFavorites() const;
+
     juce::AudioProcessorValueTreeState& parameters;
     juce::Array<PresetEntry> entries;
+    juce::StringArray favorites; // favoriteKey() entries
     juce::String currentPresetName { "Init Patch" };
     juce::String currentCategory   { "Bass" };
 

@@ -159,11 +159,13 @@ namespace
     constexpr int numFactoryPresets = (int) (sizeof (factoryPresets) / sizeof (factoryPresets[0]));
 }
 
+const juce::String PresetManager::favoritesCategory { "Favorites" };
+
 const juce::StringArray& PresetManager::getCategories()
 {
     static const juce::StringArray categories {
         "Acid", "Bass", "Drums", "Dub Techno", "Funky Techno",
-        "Hardgroove", "Industrial", "Leads", "Pads"
+        "Hardgroove", "Industrial", "Leads", "Pads", favoritesCategory
     };
     return categories;
 }
@@ -200,6 +202,7 @@ juce::File PresetManager::getUserPresetDirectory() const
 void PresetManager::refresh()
 {
     entries.clear();
+    loadFavorites();
 
     for (int i = 0; i < numFactoryPresets; ++i)
     {
@@ -241,7 +244,7 @@ int PresetManager::getNumEntriesInCategory (const juce::String& category) const
 {
     int n = 0;
     for (const auto& e : entries)
-        if (e.category == category)
+        if (category == favoritesCategory ? isFavorite (e) : e.category == category)
             ++n;
     return n;
 }
@@ -251,7 +254,9 @@ const PresetEntry* PresetManager::getEntryInCategory (const juce::String& catego
     int seen = 0;
     for (const auto& e : entries)
     {
-        if (e.category == category)
+        const bool matches = category == favoritesCategory ? isFavorite (e)
+                                                           : e.category == category;
+        if (matches)
         {
             if (seen == index)
                 return &e;
@@ -351,11 +356,9 @@ bool PresetManager::saveUserPreset (const juce::String& name, const juce::String
 
     const auto file = dir.getChildFile (juce::File::createLegalFileName (name.trim())
                                             + getUserPresetExtension());
-    juce::FileOutputStream stream (file);
-    if (stream.openedOk())
-        xml->writeTo (stream, {});
-
-    if (stream.getStatus().failed())
+    // Atomic replace via JUCE 9's writeTo (File): re-saving a preset must
+    // never append a second XML document to the existing file.
+    if (! xml->writeTo (file, {}))
     {
         errorMessage = "Cannot write preset file: " + file.getFullPathName();
         return false;
@@ -398,6 +401,72 @@ bool PresetManager::selectRelative (const juce::String& category, int currentInd
         return loadPreset (*entry);
 
     return false;
+}
+
+//==============================================================================
+// Favorites
+//==============================================================================
+
+juce::String PresetManager::favoriteKey (const PresetEntry& entry)
+{
+    return entry.isFactory ? "F|" + entry.category + "|" + entry.name
+                           : "U|" + entry.file.getFullPathName();
+}
+
+juce::File PresetManager::getFavoritesFile() const
+{
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+              .getChildFile ("KORV-8").getChildFile ("Favorites.xml");
+}
+
+bool PresetManager::isFavorite (const PresetEntry& entry) const
+{
+    return favorites.contains (favoriteKey (entry));
+}
+
+void PresetManager::setFavorite (const PresetEntry& entry, bool shouldBeFavorite)
+{
+    const auto key = favoriteKey (entry);
+    if (shouldBeFavorite)
+    {
+        if (! favorites.contains (key))
+            favorites.add (key);
+    }
+    else
+    {
+        favorites.removeString (key);
+    }
+    saveFavorites();
+}
+
+void PresetManager::loadFavorites()
+{
+    favorites.clear();
+    if (auto xml = juce::XmlDocument::parse (getFavoritesFile()))
+    {
+        for (int i = 0; i < xml->getNumChildElements(); ++i)
+        {
+            const auto* item = xml->getChildElement (i);
+            if (item->hasTagName ("ITEM"))
+                favorites.add (item->getStringAttribute ("key"));
+        }
+    }
+}
+
+void PresetManager::saveFavorites() const
+{
+    auto xml = std::make_unique<juce::XmlElement> ("FAVORITES");
+    for (const auto& key : favorites)
+    {
+        auto* item = xml->createNewChildElement ("ITEM");
+        item->setAttribute ("key", key);
+    }
+
+    const auto file = getFavoritesFile();
+    file.getParentDirectory().createDirectory();
+    // JUCE 9's writeTo (File) performs an atomic replace: never append
+    // a second XML document to an existing file.
+    xml->writeTo (file, {});
 }
 
 } // namespace Korv

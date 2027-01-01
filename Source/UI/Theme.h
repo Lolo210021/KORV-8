@@ -5,15 +5,15 @@
 namespace Korv::Theme
 {
 
-// Strictly monochrome palette (product spec: "no random accent colors").
+// Strictly monochrome palette (design system v0.7.0).
 inline const juce::Colour background    { 0xff080808 };  // deep black
 inline const juce::Colour panel         { 0xff111111 };  // near-black
-inline const juce::Colour panelAlt      { 0xff191919 };  // secondary panel
-inline const juce::Colour border        { 0xff444444 };  // medium grey
-inline const juce::Colour textPrimary   { 0xffffffff };  // white
-inline const juce::Colour textSecondary { 0xffaaaaaa };  // light grey
+inline const juce::Colour panelAlt      { 0xff1c1c1c };  // secondary panel
+inline const juce::Colour border        { 0xff393939 };  // border grey
+inline const juce::Colour textPrimary   { 0xfff2f2f2 };  // main text
+inline const juce::Colour textSecondary { 0xff999999 };  // secondary text
 inline const juce::Colour disabled      { 0xff666666 };  // dark grey
-inline const juce::Colour active        { 0xffffffff };  // white
+inline const juce::Colour active        { 0xffffffff };  // white accent
 inline const juce::Colour activeInvert  { 0xff080808 };  // black on white
 
 // Pixel metrics shared by all pixel components.

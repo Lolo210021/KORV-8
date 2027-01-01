@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include "../Theme.h"
+#include "../PixelFont.h"
 
 namespace Korv::UI
 {
@@ -27,13 +28,14 @@ public:
         setMouseCursor (juce::MouseCursor::PointingHandCursor);
     }
 
-    void setActive (bool b) { active = b; repaint(); }
-    void setAccent (bool b) { accent = b; repaint(); }
-    void setPlaying (bool b) { playing = b; repaint(); }
-    void setSelected (bool b) { selected = b; repaint(); }
-    void setHasParameterLocks (bool b) { hasLocks = b; repaint(); }
-    void setProbability (float p) { probability = juce::jlimit (0.0f, 1.0f, p); repaint(); }
-    void setStepNumber (int n) { stepNumber = n; repaint(); }
+    void setActive (bool b) { if (active != b) { active = b; repaint(); } }
+    void setAccent (bool b) { if (accent != b) { accent = b; repaint(); } }
+    void setPlaying (bool b) { if (playing != b) { playing = b; repaint(); } }
+    void setSelected (bool b) { if (selected != b) { selected = b; repaint(); } }
+    void setHasParameterLocks (bool b) { if (hasLocks != b) { hasLocks = b; repaint(); } }
+    void setProbability (float p) { p = juce::jlimit (0.0f, 1.0f, p);
+        if (probability != p) { probability = p; repaint(); } }
+    void setStepNumber (int n) { if (stepNumber != n) { stepNumber = n; repaint(); } }
 
     std::function<void()> onClick;
 
@@ -73,13 +75,11 @@ public:
 
         const auto fg = active ? Theme::activeInvert : Theme::textSecondary;
 
-        // Step number (pixel font, small).
+        // Step number (pixel font, hardware readout style).
         if (stepNumber > 0)
         {
-            g.setColour (fg);
-            g.setFont (juce::Font (juce::FontOptions (9.0f)));
-            g.drawText (juce::String (stepNumber), bounds.reduced (3),
-                        juce::Justification::topLeft, false);
+            PixelFont::drawText (g, juce::String (stepNumber),
+                                 bounds.getX() + 5, bounds.getY() + 5, 2, fg);
         }
 
         // Active glyph: black pixel square pattern in the centre.

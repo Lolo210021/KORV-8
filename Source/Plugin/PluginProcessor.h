@@ -5,6 +5,7 @@
 #include "Core/PresetManager.h"
 #include "Core/DspUtils.h"
 #include "Drums/DrumEngine.h"
+#include "Sequencer/Groovebox.h"
 
 class Korv8AudioProcessor final : public juce::AudioProcessor
 {
@@ -57,6 +58,12 @@ public:
     /** Per-track drum peak of the last block (0..1), for UI meters. */
     float getDrumPeak (int track) const { return drumEngine.getTrackPeak (track); }
 
+    /** Transport + pattern state for the sequencer UI (generates no sound). */
+    Korv::Groovebox groovebox;
+
+    /** Current buffer size in samples (for the status bar). */
+    int getBlockSize() const { return blockSize.load(); }
+
 private:
     Korv::SynthEngine engine;
     Korv::PresetManager presetManager;
@@ -66,6 +73,8 @@ private:
     std::atomic<float> peakL { 0.0f }, peakR { 0.0f };
     std::atomic<double> hostBpm { 0.0 };
     std::atomic<bool> hostPlaying { false };
+    std::atomic<int> blockSize { 512 };
+    std::atomic<double> sampleRateHz { 44100.0 }; // set in prepareToPlay
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Korv8AudioProcessor)
 };

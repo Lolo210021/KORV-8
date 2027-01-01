@@ -16,6 +16,8 @@ void Korv8AudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     engine.prepareToPlay (sampleRate, samplesPerBlock);
     drumEngine.prepareToPlay (sampleRate, samplesPerBlock);
+    blockSize.store (samplesPerBlock);
+    sampleRateHz.store (sampleRate);
 }
 
 void Korv8AudioProcessor::releaseResources()
@@ -68,6 +70,10 @@ void Korv8AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             hostPlaying.store (position->getIsPlaying());
         }
     }
+
+    // Visual step clock for the sequencer UI. Generates no audio and
+    // allocates nothing: plain atomics only.
+    groovebox.advance (buffer.getNumSamples(), sampleRateHz.load(), hostBpm.load());
 }
 
 juce::AudioProcessorEditor* Korv8AudioProcessor::createEditor()
