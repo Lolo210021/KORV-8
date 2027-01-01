@@ -223,7 +223,7 @@ private:
 
     /** Factory demo pattern (pattern 1): a classic techno groove —
         four-on-the-floor kick, offbeat open hats, clap on 2 & 4, 16th
-        offbeat closed hats and an A1 acid bassline on the synth lane. */
+        offbeat closed hats and a rolling A1 bassline on the synth lane. */
     void loadFactoryDemoPattern() noexcept
     {
         const int pat = 0;

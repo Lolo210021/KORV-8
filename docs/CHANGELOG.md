@@ -1,5 +1,34 @@
 # KORV-8 — Changelog
 
+## [0.14.0] — Tempo buttons, pure black & white UI, factory samples (2027-01-09)
+
+### Tempo control (bug fix)
+- The top bar had a BPM display but no way to change the internal
+  tempo. Added **− / + buttons** next to the BPM readout, wired to
+  `Groovebox::setInternalBpm()` (clamped 20–300 BPM) — covered by tests
+  (120 → 121 → 120).
+
+### Pure black & white interface
+- Theme palette reduced to strict black (#000000) and white (#FFFFFF):
+  no intermediate greys. Panels, borders, text, knobs and step buttons
+  all render in pure B/W.
+
+### Acid category removed
+- "Acid" category and its 8 presets deleted from the factory library
+  (60 → 52 presets). Tests updated accordingly.
+
+### Shorter kit kicks
+- Kit kick decays shortened (Hardgroove 0.18 s, Deep Techno 0.25 s,
+  Industrial 0.2 s, Minimal 0.14 s, 808 0.3 s, 909 0.2 s, Groovy Funky
+  0.16 s) and default kick decay 0.4 s → 0.25 s for punchier low ends.
+
+### Royalty-free factory samples
+- New `Source/Drums/FactorySamples.h`: eight one-shot samples
+  (kick/snare/clap/hats/percs/flex) **synthesized in memory at
+  startup** — 100% created for KORV-8, no third-party rights, no audio
+  files. Every track's SAMPLE source works out of the box; user WAV
+  imports still replace them.
+
 ## [0.13.0] — Audible P-Locks & app installed in /Applications (2027-01-09)
 
 Parameter locks now actually change the sound, and the standalone app

@@ -621,6 +621,34 @@ int main()
         {
             check (false, "LP24 button found in the editor component tree");
         }
+
+        // Tempo -/+ buttons in the top bar change the internal BPM.
+        if (auto* plus = findButton (editor.get(), "+"))
+        {
+            const double before = proc.groovebox.getInternalBpm();
+            plus->triggerClick();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+            check (proc.groovebox.getInternalBpm() == before + 1.0,
+                   "tempo + button raises internal BPM (" + juce::String (before, 1)
+                   + " -> " + juce::String (proc.groovebox.getInternalBpm(), 1) + ")");
+        }
+        else
+        {
+            check (false, "tempo + button found in the editor component tree");
+        }
+
+        if (auto* minus = findButton (editor.get(), "-"))
+        {
+            const double before = proc.groovebox.getInternalBpm();
+            minus->triggerClick();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+            check (proc.groovebox.getInternalBpm() == before - 1.0,
+                   "tempo - button lowers internal BPM");
+        }
+        else
+        {
+            check (false, "tempo - button found in the editor component tree");
+        }
     }
 
     // ---- 13. Preset system -------------------------------------------------------------
@@ -695,7 +723,7 @@ int main()
         juce::MessageManager::getInstance()->runDispatchLoopUntil (10);
         const float savedCutoff = getParam (proc, Korv::ParamIDs::cutoff);
 
-        check (pm.saveUserPreset ("ZZ Test Preset", "Acid", error), "user preset saves");
+        check (pm.saveUserPreset ("ZZ Test Preset", "Bass", error), "user preset saves");
         pm.refresh();
 
         const Korv::PresetEntry* found = nullptr;
@@ -718,10 +746,10 @@ int main()
 
         // Navigation wraps within a category.
         int newIndex = -1;
-        const int acidCount = pm.getNumEntriesInCategory ("Acid");
-        check (pm.selectRelative ("Acid", acidCount - 1, +1, newIndex) && newIndex == 0,
+        const int catCount = pm.getNumEntriesInCategory ("Bass");
+        check (pm.selectRelative ("Bass", catCount - 1, +1, newIndex) && newIndex == 0,
                "NEXT wraps to the first preset of the category");
-        check (pm.selectRelative ("Acid", 0, -1, newIndex) && newIndex == acidCount - 1,
+        check (pm.selectRelative ("Bass", 0, -1, newIndex) && newIndex == catCount - 1,
                "PREV wraps to the last preset of the category");
 
         // Deletion rules.

@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "Core/Parameters.h"
+#include "Drums/FactorySamples.h"
 
 Korv8AudioProcessor::Korv8AudioProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
@@ -10,6 +11,12 @@ Korv8AudioProcessor::Korv8AudioProcessor()
       drumEngine (parameters),
       masterGain (*parameters.getRawParameterValue (Korv::ParamIDs::masterGain))
 {
+    // Factory samples synthesized in memory (100% royalty-free, no
+    // third-party material) so the SAMPLE source works out of the box
+    // on all eight drum tracks. Users can still import their own WAVs.
+    auto factorySamples = Korv::Drums::createFactorySamples (44100.0);
+    for (int t = 0; t < Korv::Drums::numTracks; ++t)
+        drumEngine.setSample (t, factorySamples[(size_t) t]);
 }
 
 void Korv8AudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)

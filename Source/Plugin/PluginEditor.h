@@ -86,6 +86,7 @@ private:
     PixelDisplay bpmDisplay;            // host or internal BPM, pixel font
     PixelDisplay patternDisplay;        // current pattern, pixel font
     PixelButton playButton { "PLAY" }, stopButton { "STOP" };
+    PixelButton tempoMinusButton { "-" }, tempoPlusButton { "+" };
     PixelButton patternPrevButton { "<" }, patternNextButton { ">" };
     PixelButton presetsNavButton { "PRESETS" };
     PixelFader masterFader { false };

@@ -37,7 +37,7 @@ static const ParamDef kickParams[] = {
     { "pitch",      "PITCH",      30.0f,  150.0f,  50.0f, 0.5f },
     { "punch",      "PUNCH",       1.0f,    4.0f,   2.0f, 1.0f },
     { "pitchDecay", "PITCH DEC",   0.005f,  0.5f,   0.05f, 0.4f },
-    { "decay",      "DECAY",       0.05f,   1.5f,   0.4f,  0.4f },
+    { "decay",      "DECAY",       0.05f,   1.5f,   0.25f,  0.4f },
     { "click",      "CLICK",       0.0f,    1.0f,   0.2f,  1.0f },
     { "drive",      "DRIVE",       0.0f,    1.0f,   0.3f,  1.0f },
     { "tone",       "TONE",        200.0f, 8000.0f, 2000.0f, 0.4f },

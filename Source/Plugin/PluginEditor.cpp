@@ -18,7 +18,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
     subtitleLabel.setText (juce::String ("HYBRID GROOVEBOX  ") + Korv::Theme::middot()
-                               + "  v0.13.0", juce::dontSendNotification);
+                               + "  v0.14.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (11.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
@@ -26,6 +26,21 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     addAndMakeVisible (topBarPresetDisplay);
     addAndMakeVisible (bpmDisplay);
     addAndMakeVisible (patternDisplay);
+
+    // Tempo control: - / + buttons adjust the internal BPM (used when
+    // no host clock is providing one, e.g. in the standalone app).
+    tempoMinusButton.onClick = [this]
+    {
+        auto& gb = processor.groovebox;
+        gb.setInternalBpm (gb.getInternalBpm() - 1.0);
+    };
+    tempoPlusButton.onClick = [this]
+    {
+        auto& gb = processor.groovebox;
+        gb.setInternalBpm (gb.getInternalBpm() + 1.0);
+    };
+    addAndMakeVisible (tempoMinusButton);
+    addAndMakeVisible (tempoPlusButton);
 
     playButton.onClick = [this] { processor.groovebox.start(); };
     stopButton.onClick = [this] { processor.groovebox.stop(); };
@@ -905,7 +920,7 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
 
     // Group separators: clean visual hierarchy in the top bar.
     g.setColour (border);
-    for (const int x : { 144, 404, 536, 690, 840, 938 })
+    for (const int x : { 144, 404, 584, 724, 866, 966 })
         g.drawLine ((float) x, 14.0f, (float) x, 62.0f, 1.0f);
 }
 
@@ -917,16 +932,19 @@ void Korv8AudioProcessorEditor::resized()
     auto topBar = area.removeFromTop (76);
     subtitleLabel.setBounds (22, 54, 260, 16);
     topBarPresetDisplay.setBounds (150, 8, 250, 60);
-    bpmDisplay.setBounds (412, 8, 120, 60);
+    bpmDisplay.setBounds (412, 8, 100, 60);
 
-    playButton.setBounds (546, 14, 64, 30);
-    stopButton.setBounds (616, 14, 64, 30);
+    tempoMinusButton.setBounds (516, 14, 28, 30);
+    tempoPlusButton.setBounds (548, 14, 28, 30);
 
-    patternPrevButton.setBounds (694, 14, 26, 30);
-    patternDisplay.setBounds (726, 8, 76, 60);
-    patternNextButton.setBounds (808, 14, 26, 30);
+    playButton.setBounds (590, 14, 60, 30);
+    stopButton.setBounds (656, 14, 60, 30);
 
-    presetsNavButton.setBounds (846, 14, 86, 30);
+    patternPrevButton.setBounds (730, 14, 26, 30);
+    patternDisplay.setBounds (762, 8, 70, 60);
+    patternNextButton.setBounds (836, 14, 26, 30);
+
+    presetsNavButton.setBounds (872, 14, 86, 30);
 
     auto right = topBar.removeFromRight (200).reduced (12, 8);
     meterR.setBounds (right.removeFromRight (14));
