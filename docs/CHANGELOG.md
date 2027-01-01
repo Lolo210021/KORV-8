@@ -1,5 +1,15 @@
 # KORV-8 — Changelog
 
+## [0.14.1] — Dark grey palette restored (2027-01-09)
+
+User feedback: strict pure black & white was too harsh. Restored the
+subtle dark-grey monochrome palette — background #080808, panels
+#111111 / #1C1C1C, borders #454545, secondary text #B0B0B0, labels
+#D0D0D0, disabled #666666 — while keeping white active accents and
+readable text. All v0.14.0 features (tempo buttons, factory samples,
+shorter kicks, no Acid category) are unchanged. 204/204 tests pass,
+auval AU VALIDATION SUCCEEDED.
+
 ## [0.14.0] — Tempo buttons, pure black & white UI, factory samples (2027-01-09)
 
 ### Tempo control (bug fix)

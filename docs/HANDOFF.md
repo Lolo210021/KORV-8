@@ -1,6 +1,6 @@
-# KORV-8 — Handoff Notes (restart point: v0.14.0)
+# KORV-8 — Handoff Notes (restart point: v0.14.1)
 
-Last verified checkpoint: **v0.14.0** — build green, **204/204 tests pass**,
+Last verified checkpoint: **v0.14.1** — build green, **204/204 tests pass**,
 `auval -v aumu Kor8 Lolo` → AU VALIDATION SUCCEEDED, AU installed in
 `~/Library/Audio/Plug-Ins/Components/KORV-8.component`, standalone in
 `/Applications/KORV-8.app`.
@@ -31,7 +31,7 @@ Bottom     : 16-step sequencer strip ALWAYS visible — track selector (8),
   Eight factory one-shot samples synthesized in memory at startup
   (`Drums/FactorySamples.h`, 100% royalty-free) back the SAMPLE source;
   user WAV imports replace them. Default kick decay 0.25 s; kit kicks
-  shortened in v0.14.0. Theme is strict black & white (no greys).
+  shortened in v0.14.0. Theme uses subtle dark greys (#080808/#111111/#1C1C1C/#454545) with white accents (restored in v0.14.1).
 - **Groovebox + sequencer audio** (`Source/Sequencer/Groovebox.h`):
   transport clock (16th notes, host BPM or internal 120), 9 lanes
   (8 drums + SYNTH) × 8 patterns × 64 atomic steps, per-step synth
