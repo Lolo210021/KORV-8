@@ -4,13 +4,6 @@
   to { opacity: 1; clip-path: inset(0 0 0 0); }
 }
 
-@keyframes korv-pixel-hover {
-  0%, 100% { transform: translate(0, 0); }
-  25% { transform: translate(-2px, 0); }
-  50% { transform: translate(2px, 0); }
-  75% { transform: translate(0, -2px); }
-}
-
 @keyframes korv-pixel-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: .45; }
@@ -96,10 +89,6 @@
   transition: opacity 360ms steps(5, end), transform 360ms steps(5, end);
 }
 
-.interface-shot:hover .plugin-shot {
-  animation: korv-pixel-hover 280ms steps(4, end);
-}
-
 .status-dot,
 .signal-indicator i {
   animation-name: korv-pixel-pulse;
@@ -133,7 +122,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-visual,
-  .interface-shot:hover .plugin-shot,
   .status-dot,
   .signal-indicator i {
     animation: none;

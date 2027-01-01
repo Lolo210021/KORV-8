@@ -85,10 +85,6 @@
   image-rendering: pixelated;
 }
 
-.panel-image-link:hover .panel-image {
-  animation: korv-pixel-hover 280ms steps(4, end);
-}
-
 .panel-card figcaption {
   display: flex;
   justify-content: space-between;

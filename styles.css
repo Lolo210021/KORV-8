@@ -321,7 +321,7 @@ a {
   font-size: 9px;
   line-height: 1.2;
   text-decoration: none;
-  transition: color 160ms ease, background 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .button span {
@@ -340,7 +340,6 @@ a {
 .button--primary:hover {
   background: var(--bg);
   color: var(--ink);
-  transform: translate(-2px, -2px);
   box-shadow: 6px 6px 0 var(--line-light);
 }
 
@@ -352,7 +351,6 @@ a {
 .button--ghost:hover {
   border-color: var(--ink);
   background: var(--panel-raised);
-  transform: translate(-2px, -2px);
 }
 
 .text-link {
@@ -365,11 +363,6 @@ a {
 .text-link span {
   display: inline-block;
   margin-left: 8px;
-  transition: transform 160ms ease;
-}
-
-.text-link:hover span {
-  transform: translateX(4px);
 }
 
 .section {
@@ -833,7 +826,7 @@ a {
   border: 1px solid #454545;
   background: #111111;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+  transition: background 120ms ease, border-color 120ms ease;
 }
 
 .step--accent {
@@ -848,7 +841,6 @@ a {
 
 .step:hover {
   border-color: var(--ink);
-  transform: translateY(-2px);
 }
 
 .device-footer {
@@ -931,13 +923,12 @@ a {
   overflow: hidden;
   border: 1px solid var(--line);
   background: var(--panel);
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+  transition: border-color 180ms ease, background 180ms ease;
 }
 
 .feature-card:hover {
   border-color: var(--line-light);
   background: var(--panel-raised);
-  transform: translateY(-4px);
 }
 
 .feature-card--active {
