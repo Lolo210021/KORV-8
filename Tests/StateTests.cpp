@@ -538,7 +538,7 @@ int main()
         }
 
         // Switch to the DRUMS page via its nav button and render it too.
-        if (auto* drumsNav = findBtn (editor.get(), "SEQUENCEUR"))
+        if (auto* drumsNav = findBtn (editor.get(), "SEQUENCER"))
         {
             drumsNav->triggerClick();
             juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
@@ -650,8 +650,8 @@ int main()
             check (false, "tempo - button found in the editor component tree");
         }
 
-        // SEQUENCEUR page + individual sound choice (SOUND > button).
-        if (auto* seqNav = findButton (editor.get(), "SEQUENCEUR"))
+        // SEQUENCER page + individual sound choice (SOUND > button).
+        if (auto* seqNav = findButton (editor.get(), "SEQUENCER"))
         {
             seqNav->triggerClick();
             juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
@@ -670,12 +670,12 @@ int main()
             }
             else
             {
-                check (false, "SOUND > button found on the SEQUENCEUR page");
+                check (false, "SOUND > button found on the SEQUENCER page");
             }
         }
         else
         {
-            check (false, "SEQUENCEUR nav button found in the editor component tree");
+            check (false, "SEQUENCER nav button found in the editor component tree");
         }
     }
 
@@ -1266,6 +1266,98 @@ int main()
             const float v1t = proc.parameters.getRawParameterValue (Korv::ParamIDs::osc1Tune)->load();
             check (std::abs (v2) < 1.0e-4f && std::abs (v3) < 1.0e-4f && std::abs (v1t) < 1.0e-4f,
                    "osc 2/3 default to level 0 (old patches unchanged)");
+        }
+    }
+
+    // ---- Wavetable engine ---------------------------------------------------------
+    std::cout << "\n-- Wavetable engine\n";
+    {
+        auto makeWtProc = []()
+        {
+            auto proc = std::make_unique<Korv8AudioProcessor>();
+            proc->prepareToPlay (44100.0, 512);
+            // Silence every other source: only the wavetable remains.
+            setParamValue (*proc, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::fmLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::subLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::noiseLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::cutoff, 18000.0f);
+            setParamValue (*proc, Korv::ParamIDs::resonance, 0.1f);
+            setParamValue (*proc, Korv::ParamIDs::filterDrive, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::wtLevel, 1.0f);
+            return proc;
+        };
+
+        // 1. Default wtLevel = 0: silent (old patches unchanged).
+        {
+            Korv8AudioProcessor proc;
+            proc.prepareToPlay (44100.0, 512);
+            setParamValue (proc, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (proc, Korv::ParamIDs::fmLevel, 0.0f);
+            setParamValue (proc, Korv::ParamIDs::subLevel, 0.0f);
+            setParamValue (proc, Korv::ParamIDs::noiseLevel, 0.0f);
+            const auto r = renderNote (proc, 69, 20, 2048);
+            check (r.peak < 0.0001f, "wavetable default level 0 is silent");
+        }
+
+        // 2. Position 0 = sine table: audible at the note pitch (~440 Hz).
+        {
+            auto proc = makeWtProc();
+            setParamValue (*proc, Korv::ParamIDs::wtPosition, 0.0f);
+            const auto r = renderNote (*proc, 69, 40, 4096);
+            const float hz = (float) r.crossings * 44100.0f / (float) (40 * 512 - 4096);
+            check (r.finite && r.peak > 0.005f && std::abs (hz - 440.0f) < 30.0f,
+                   "wavetable sine renders at note pitch (" + juce::String (hz, 1) + " Hz)");
+        }
+
+        // 3. Position morphs the timbre (sine table vs saw table).
+        {
+            const auto renderWt = [&] (float position)
+            {
+                auto proc = makeWtProc();
+                setParamValue (*proc, Korv::ParamIDs::wtPosition, position);
+                juce::AudioBuffer<float> buf (2, 512);
+                juce::AudioBuffer<float> out (2, 40 * 512);
+                juce::MidiBuffer midi;
+                midi.addEvent (juce::MidiMessage::noteOn (1, 69, 0.9f), 0);
+                for (int b = 0; b < 40; ++b)
+                {
+                    buf.clear();
+                    proc->processBlock (buf, midi);
+                    midi.clear();
+                    out.copyFrom (0, b * 512, buf, 0, 0, 512);
+                    out.copyFrom (1, b * 512, buf, 1, 0, 512);
+                }
+                return out;
+            };
+            const auto sine = renderWt (0.0f);
+            const auto saw = renderWt (1.0f / 7.0f); // table 1 = saw
+            int diff = 0;
+            double energy = 0.0;
+            for (int i = 4096; i < sine.getNumSamples(); ++i)
+            {
+                if (std::abs (sine.getSample (0, i) - saw.getSample (0, i)) > 0.001f)
+                    ++diff;
+                energy += std::abs (saw.getSample (0, i));
+            }
+            check (diff > 1000 && energy > 0.0,
+                   "wavetable position morphs the timbre (" + juce::String (diff) + " differing samples)");
+        }
+
+        // 4. High notes stay finite and audible (mip-level anti-aliasing).
+        {
+            auto proc = makeWtProc();
+            setParamValue (*proc, Korv::ParamIDs::wtPosition, 1.0f / 7.0f);
+            const auto r = renderNote (*proc, 120, 30, 2048); // ~8.4 kHz
+            check (r.finite && r.peak > 0.005f, "wavetable high note stays finite (mip levels)");
+        }
+
+        // 5. Scan LFO stays finite and audible.
+        {
+            auto proc = makeWtProc();
+            setParamValue (*proc, Korv::ParamIDs::wtScan, 1.0f);
+            const auto r = renderNote (*proc, 69, 60, 2048);
+            check (r.finite && r.peak > 0.005f, "wavetable scan LFO stays finite and audible");
         }
     }
 

@@ -31,6 +31,100 @@ namespace
     }
 }
 
+//==============================================================================
+// Wavetable bank: harmonic recipes for the 8 factory tables.
+namespace
+{
+    double wtHarmonic (int table, int n) noexcept
+    {
+        switch (table)
+        {
+            case 0: return n == 1 ? 1.0 : 0.0;                    // sine
+            case 1: return 1.0 / n;                               // saw
+            case 2: return (n & 1) ? 1.0 / n : 0.0;               // square
+            case 3: return (n & 1) ? 1.0 / ((double) n * n) : 0.0; // triangle
+            case 4: return n == 1 ? 1.0 : n == 2 ? 0.5 : n == 3 ? 0.25 : 0.0; // organ
+            case 5: return n == 1 ? 0.4 : n == 3 ? 1.0 : n == 5 ? 0.8 : n == 7 ? 0.3 : 0.0; // formant
+            case 6: return 1.0 / std::sqrt ((double) n);          // bright saw
+            default: return std::sin (juce::MathConstants<double>::pi * n * 0.25) / n; // pulse 25%
+        }
+    }
+}
+
+void WavetableBank::prepare()
+{
+    if (prepared)
+        return;
+
+    // Mip levels limit the harmonic count: 64 / 16 / 4 / 1 harmonics.
+    const int maxHarmonics[numMips] = { 64, 16, 4, 1 };
+    for (int t = 0; t < numTables; ++t)
+        for (int m = 0; m < numMips; ++m)
+        {
+            const int H = maxHarmonics[m];
+            auto& table = tables[(size_t) t][(size_t) m];
+            float peak = 0.0f;
+            for (int i = 0; i < tableSize; ++i)
+            {
+                const double phase = (double) i / (double) tableSize;
+                double v = 0.0;
+                for (int n = 1; n <= H; ++n)
+                {
+                    const double a = wtHarmonic (t, n);
+                    if (a != 0.0)
+                        v += a * std::sin (twoPi * (double) n * phase);
+                }
+                table[(size_t) i] = (float) v;
+                peak = juce::jmax (peak, (float) std::abs (v));
+            }
+            if (peak > 0.0f)
+                for (auto& x : table)
+                    x /= peak;
+        }
+    prepared = true;
+}
+
+float WavetableBank::render (double& phase, float dt, float frequency, float position) const noexcept
+{
+    if (! prepared)
+        return 0.0f;
+
+    // Mip selection keeps the top harmonic below ~12 kHz (anti-aliasing).
+    const float f = juce::jlimit (1.0f, 20000.0f, frequency);
+    const float mipF = juce::jlimit (0.0f, (float) (numMips - 1),
+                                     0.5f * std::log2 (f / 187.5f));
+    const int m0 = (int) mipF;
+    const int m1 = juce::jmin (m0 + 1, numMips - 1);
+    const float mFrac = mipF - (float) m0;
+
+    // Wavetable position interpolation across the 8 tables.
+    const float posF = juce::jlimit (0.0f, 1.0f, position) * (float) (numTables - 1);
+    const int t0 = (int) posF;
+    const int t1 = juce::jmin (t0 + 1, numTables - 1);
+    const float tFrac = posF - (float) t0;
+
+    const auto sampleTable = [&] (int t, int m)
+    {
+        const auto& table = tables[(size_t) t][(size_t) m];
+        const double fp = phase * (double) tableSize;
+        const int i0 = (int) fp & (tableSize - 1);
+        const int i1 = (i0 + 1) & (tableSize - 1);
+        const float frac = (float) (fp - (double) i0);
+        return table[(size_t) i0] + (table[(size_t) i1] - table[(size_t) i0]) * frac;
+    };
+
+    const float a0 = sampleTable (t0, m0);
+    const float a = a0 + (sampleTable (t0, m1) - a0) * mFrac;
+    const float b0 = sampleTable (t1, m0);
+    const float b = b0 + (sampleTable (t1, m1) - b0) * mFrac;
+
+    phase += dt;
+    if (phase >= 1.0)
+        phase -= 1.0;
+
+    return a + (b - a) * tFrac;
+}
+
 class SynthEngine::Voice
 {
 public:
@@ -75,9 +169,14 @@ public:
           osc3Wave  (*p.getRawParameterValue (ParamIDs::osc3Wave)),
           osc3Tune  (*p.getRawParameterValue (ParamIDs::osc3Tune)),
           osc3Fine  (*p.getRawParameterValue (ParamIDs::osc3Fine)),
-          osc3Level (*p.getRawParameterValue (ParamIDs::osc3Level))
+          osc3Level (*p.getRawParameterValue (ParamIDs::osc3Level)),
+          wtLevel   (*p.getRawParameterValue (ParamIDs::wtLevel)),
+          wtPosition(*p.getRawParameterValue (ParamIDs::wtPosition)),
+          wtScan    (*p.getRawParameterValue (ParamIDs::wtScan))
     {
     }
+
+    void setWavetableBank (const WavetableBank* bank) noexcept { wtBank = bank; }
 
     void prepare (double sr) noexcept
     {
@@ -114,6 +213,8 @@ public:
             st.tri = 0.0f;
         }
         subPhase      = 0.0;
+        wtPhase       = 0.0;
+        wtLfoPhase    = 0.0;
         fadeRemaining = 0;
         sustainedByPedal = false;
         gateOpen      = true;
@@ -266,6 +367,11 @@ public:
         const float level2 = juce::jlimit (0.0f, 1.0f, osc2Level.load());
         const float level3 = juce::jlimit (0.0f, 1.0f, osc3Level.load());
 
+        // Wavetable engine parameters.
+        const float wtGain = juce::jlimit (0.0f, 1.0f, wtLevel.load());
+        const float wtPos = juce::jlimit (0.0f, 1.0f, wtPosition.load());
+        const float scanHz = juce::jlimit (0.0f, 1.0f, wtScan.load()) * 5.0f;
+
         // FM engine parameters (2 operators: carrier + modulator with
         // feedback and an exponential index envelope).
         const float fmGain = juce::jlimit (0.0f, 1.0f, fmLevel.load());
@@ -312,6 +418,22 @@ public:
                 s += renderOsc (wave2, oscs[1], dt * ratio2) * level2;
             if (level3 > 0.0f)
                 s += renderOsc (wave3, oscs[2], dt * ratio3) * level3;
+
+            // ---- Wavetable oscillator: band-limited mipmapped tables,
+            // position morphing + optional LFO scan ----
+            if (wtGain > 0.0f && wtBank != nullptr)
+            {
+                float pos = wtPos;
+                if (scanHz > 0.0f)
+                {
+                    wtLfoPhase += scanHz / (float) sampleRate;
+                    if (wtLfoPhase >= 1.0)
+                        wtLfoPhase -= 1.0;
+                    pos += 0.5f * std::sin (twoPi * (float) wtLfoPhase);
+                }
+                s += wtBank->render (wtPhase, dt, currentFrequency,
+                                     juce::jlimit (0.0f, 1.0f, pos)) * wtGain;
+            }
 
             // ---- FM engine: modulator -> carrier (phase modulation, the
             // classic DX-style formulation) ----------------------------------
@@ -463,6 +585,9 @@ private:
     std::atomic<float>& osc3Tune;
     std::atomic<float>& osc3Fine;
     std::atomic<float>& osc3Level;
+    std::atomic<float>& wtLevel;
+    std::atomic<float>& wtPosition;
+    std::atomic<float>& wtScan;
 
     juce::ADSR adsr;
     juce::dsp::StateVariableTPTFilter<float> filter, filter2;
@@ -472,6 +597,9 @@ private:
     double sampleRate = 44100.0;
     std::array<OscState, 3> oscs; // oscillator bank: 3 independent oscillators
     double subPhase = 0.0;
+    const WavetableBank* wtBank = nullptr;
+    double wtPhase = 0.0;     // wavetable oscillator phase
+    double wtLfoPhase = 0.0;  // scan LFO phase
     double fmPhase = 0.0;      // FM carrier phase
     double fmModPhase = 0.0;   // FM modulator phase
     float fmPrevModOut = 0.0f; // modulator feedback state
@@ -501,12 +629,17 @@ SynthEngine::SynthEngine (juce::AudioProcessorValueTreeState& p)
     : parameters (p)
 {
     for (auto& v : voices)
+    {
         v = std::make_unique<Voice> (parameters);
+        v->setWavetableBank (&wavetableBank);
+    }
 }
 
 void SynthEngine::prepareToPlay (double sr, int)
 {
     sampleRate = sr;
+    wavetableBank.prepare(); // additive table generation, never in processBlock
+
     for (auto& v : voices)
         v->prepare (sr);
     reset();

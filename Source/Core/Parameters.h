@@ -57,6 +57,11 @@ namespace ParamIDs
     inline const juce::String osc3Tune  { "osc3Tune"  };
     inline const juce::String osc3Fine  { "osc3Fine"  };
     inline const juce::String osc3Level { "osc3Level" };
+
+    // Added in state version 8+ (wavetable engine).
+    inline const juce::String wtLevel    { "wtLevel"    };
+    inline const juce::String wtPosition { "wtPosition" };
+    inline const juce::String wtScan     { "wtScan"     };
 }
 
 /** Stable parameter count of independently tunable oscillators. */
@@ -100,7 +105,8 @@ inline const juce::StringArray& allPatchParameterIds()
             ParamIDs::glideTime, ParamIDs::oscLevel,
             ParamIDs::fmLevel, ParamIDs::fmRatio, ParamIDs::fmIndex,
             ParamIDs::fmFeedback, ParamIDs::fmEnvAmount, ParamIDs::fmEnvDecay,
-            ParamIDs::filterEnvAmount, ParamIDs::filterEnvDecay
+            ParamIDs::filterEnvAmount, ParamIDs::filterEnvDecay,
+            ParamIDs::wtLevel, ParamIDs::wtPosition, ParamIDs::wtScan
         };
 
         // Multi-oscillator controls (oscillator 1 tune/fine + oscillators

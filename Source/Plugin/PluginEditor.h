@@ -128,6 +128,7 @@ private:
     PixelKnob filterEnvAmountKnob, filterEnvDecayKnob;
     PixelKnob attackKnob, decayKnob, sustainKnob, releaseKnob;
     PixelKnob volumeKnob;
+    PixelKnob wtLevelKnob, wtPositionKnob, wtScanKnob;
 
     juce::Label oscLevelLabel, subLabel, noiseLabel, glideLabel;
     juce::Label oscTuneLabel, oscFineLabel;
@@ -137,6 +138,7 @@ private:
     juce::Label filterEnvAmountLabel, filterEnvDecayLabel;
     juce::Label attackLabel, decayLabel, sustainLabel, releaseLabel;
     juce::Label volumeLabel;
+    juce::Label wtLevelLabel, wtPositionLabel, wtScanLabel;
 
     // ---- PRESETS page ------------------------------------------------------------
     juce::Component presetsPage;
@@ -274,6 +276,7 @@ private:
     std::unique_ptr<SliderAttachment> attackAttachment, decayAttachment;
     std::unique_ptr<SliderAttachment> sustainAttachment, releaseAttachment;
     std::unique_ptr<SliderAttachment> volumeAttachment;
+    std::unique_ptr<SliderAttachment> wtLevelAttachment, wtPositionAttachment, wtScanAttachment;
 
     int currentPage = -1;
 

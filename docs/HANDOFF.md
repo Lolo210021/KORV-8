@@ -1,6 +1,6 @@
-# KORV-8 — Handoff Notes (restart point: v0.16.0)
+# KORV-8 — Handoff Notes (restart point: v0.17.0)
 
-Last verified checkpoint: **v0.16.0** — build green, **227/227 tests pass**,
+Last verified checkpoint: **v0.17.0** — build green, **232/232 tests pass**,
 `auval -v aumu Kor8 Lolo` → AU VALIDATION SUCCEEDED, AU installed in
 `~/Library/Audio/Plug-Ins/Components/KORV-8.component`, standalone in
 `/Applications/KORV-8.app`.
@@ -60,6 +60,10 @@ Bottom     : 16-step sequencer strip ALWAYS visible — track selector (8),
   Bass/Pad/Lead share `blepOsc()`; pad has ATTACK/DETUNE params.
   Old parameter IDs (drum.snare/perca/percb/flex/hato.*) no longer
   exist — old states/user presets skip them gracefully.
+  v0.17.0: wavetable engine (`WavetableBank` in SynthEngine.h/.cpp,
+  8 tables x 4 mip levels, params wtLevel/wtPosition/wtScan default 0).
+  UI names are English (SEQUENCER, not SEQUENCEUR). Logo motif = 3
+  dots in quinconce (header + Assets/Logo.png + icon.icns).
   New params are optional children — old states load with defaults.
   Multi-osc defaults: osc2/3 level 0 → old patches bit-identical.
 - `oscillatorParamId (osc, key)` maps osc 0..2 + wave/tune/fine/level;

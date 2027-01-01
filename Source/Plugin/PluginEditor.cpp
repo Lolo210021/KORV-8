@@ -18,7 +18,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     drumSoundIndices.fill (-1);
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
-    subtitleLabel.setText ("GROOVEBOX  V0.16.0", juce::dontSendNotification);
+    subtitleLabel.setText ("GROOVEBOX  V0.17.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (10.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
@@ -100,7 +100,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     seqPage.addAndMakeVisible (statusLabel);
 
     // ---- Engine selector (hardware buttons under the engine screen) --------------
-    const juce::StringArray pageNames { "SYNTH", "SEQUENCEUR" };
+    const juce::StringArray pageNames { "SYNTH", "SEQUENCER" };
     for (int i = 0; i < pageNames.size(); ++i)
     {
         auto* b = navButtons.add (new PixelButton (pageNames[i]));
@@ -173,6 +173,9 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     styleKnob (sustainKnob,   "Sustain",   0.75);
     styleKnob (releaseKnob,   "Release",   0.4);
     styleKnob (volumeKnob,    "Volume",    0.8);
+    styleKnob (wtLevelKnob,    "WT Level",    0.0);
+    styleKnob (wtPositionKnob, "WT Position", 0.0);
+    styleKnob (wtScanKnob,     "WT Scan",     0.0);
 
     styleLabel (oscLevelLabel, "LEVEL",     synthPage);
     styleLabel (oscTuneLabel,  "TUNE",      synthPage);
@@ -196,6 +199,9 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     styleLabel (sustainLabel,   "SUSTAIN",    synthPage);
     styleLabel (releaseLabel,   "RELEASE",    synthPage);
     styleLabel (volumeLabel,    "VOLUME",     synthPage);
+    styleLabel (wtLevelLabel,    "WT LEVEL", synthPage);
+    styleLabel (wtPositionLabel, "WT POS",   synthPage);
+    styleLabel (wtScanLabel,     "WT SCAN",  synthPage);
 
     // Oscillator bank attachments are (re)created by bindOscillator().
     subAttachment       = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::subLevel,    subKnob);
@@ -217,6 +223,9 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     sustainAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::sustain,     sustainKnob);
     releaseAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::release,     releaseKnob);
     volumeAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::volume,      volumeKnob);
+    wtLevelAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::wtLevel,    wtLevelKnob);
+    wtPositionAttachment = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::wtPosition, wtPositionKnob);
+    wtScanAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::wtScan,     wtScanKnob);
 
     bindOscillator (0); // initial oscillator bank binding (OSC 1)
 
@@ -958,7 +967,7 @@ void Korv8AudioProcessorEditor::showPage (int index)
 
     if (isSynth)
     {
-        engineDisplay.setMainText ("ANALOG + FM", 3);
+        engineDisplay.setMainText ("ANALOG + FM + WT", 3);
         engineDisplay.setSubText ("16-VOICE HYBRID SYNTHESIZER");
     }
     else if (isDrums)
@@ -996,8 +1005,10 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
     // Pixel-font logo + decoration.
     PixelFont::drawText (g, "KORV-8", 22, 12, 4, textPrimary);
     g.setColour (textSecondary);
-    for (int i = 0; i < 4; ++i)
-        g.fillRect (22 + i * 8, 40, 5, 5);
+    // Logo motif: 3 dots in quinconce (staggered diagonal).
+    g.fillRect (22, 38, 5, 5);
+    g.fillRect (32, 44, 5, 5);
+    g.fillRect (42, 50, 5, 5);
 
     // Group separators: clean visual hierarchy inside the console.
     g.setColour (border);
@@ -1033,7 +1044,7 @@ void Korv8AudioProcessorEditor::resized()
     int navX = 622;
     for (auto* b : navButtons)
     {
-        const int w = (b->getButtonText() == "SEQUENCEUR") ? 150 : 110;
+        const int w = (b->getButtonText() == "SEQUENCER") ? 150 : 110;
         b->setBounds (navX, 79, w, 30);
         navX += w + 12;
     }
@@ -1254,14 +1265,22 @@ void Korv8AudioProcessorEditor::resized()
             placeKnob (row2, fmEnvDecayLabel, fmEnvDecayKnob);
         }
 
-        // Output panel
+        // Output + wavetable panel: 2x2 knob grid + voice readout.
         {
             auto r = outputR.reduced (14);
             r.removeFromTop (24);
-            auto knobCell = r.removeFromTop (r.getHeight() - 74);
-            placeKnob (knobCell, volumeLabel, volumeKnob);
-            r.removeFromTop (6);
-            voiceDisplay.setBounds (r);
+            auto voiceRow = r.removeFromBottom (44);
+            const int cw = r.getWidth() / 2;
+            const int ch = r.getHeight() / 2;
+            const auto cell = [&] (int col, int row)
+            {
+                return juce::Rectangle<int> (r.getX() + col * cw, r.getY() + row * ch, cw, ch);
+            };
+            placeKnob (cell (0, 0), volumeLabel, volumeKnob);
+            placeKnob (cell (1, 0), wtLevelLabel, wtLevelKnob);
+            placeKnob (cell (0, 1), wtPositionLabel, wtPositionKnob);
+            placeKnob (cell (1, 1), wtScanLabel, wtScanKnob);
+            voiceDisplay.setBounds (voiceRow);
         }
 
         // Filter panel: type buttons, 3 knobs, then 2 filter-env knobs

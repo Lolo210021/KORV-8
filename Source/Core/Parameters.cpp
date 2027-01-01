@@ -120,6 +120,19 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         AudioParameterFloatAttributes().withLabel ("s")));
 
     // ---- State version 6 (drum engine) ----------------------------------------
+    // ---- Wavetable engine ---------------------------------------------------
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::wtLevel, 8 }, "Wavetable Level",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::wtPosition, 8 }, "Wavetable Position",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f));
+
+    params.push_back (std::make_unique<AudioParameterFloat> (
+        ParameterID { ParamIDs::wtScan, 8 }, "Wavetable Scan",
+        NormalisableRange<float> (0.0f, 1.0f, 0.001f), 0.0f));
+
     Drums::appendDrumParameters (params);
 
     // ---- State version 7 (multi-oscillator) ------------------------------------
