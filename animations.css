@@ -1,0 +1,150 @@
+/* KORV-8 local animation bank — no external animation dependency. */
+@keyframes korv-pixel-enter {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+@keyframes korv-pixel-hover {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-2px, 0); }
+  50% { transform: translate(2px, 0); }
+  75% { transform: translate(0, -2px); }
+}
+
+@keyframes korv-pixel-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+
+.hero-visual {
+  animation: korv-pixel-enter 560ms steps(6, end) both;
+}
+
+.plugin-slides {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1400 / 940;
+  overflow: hidden;
+  background: #080808;
+}
+
+.plugin-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  visibility: hidden;
+  clip-path: inset(0 100% 0 0);
+  transition: opacity 220ms steps(4, end), clip-path 280ms steps(5, end), visibility 0s linear 280ms;
+}
+
+.plugin-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  clip-path: inset(0 0 0 0);
+  transition-delay: 0s;
+}
+
+.gallery-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 2px 2px;
+  color: #B0B0B0;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+.gallery-hint {
+  margin-left: auto;
+}
+
+.gallery-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.gallery-buttons button {
+  min-width: 48px;
+  padding: 7px 8px;
+  border: 1px solid #454545;
+  background: #111111;
+  color: #B0B0B0;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  cursor: pointer;
+  transition: color 120ms steps(2, end), background 120ms steps(2, end), border-color 120ms steps(2, end);
+}
+
+.gallery-buttons button:hover,
+.gallery-buttons button:focus-visible {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #080808;
+}
+
+.animation-ready {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.animation-ready.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 360ms steps(5, end), transform 360ms steps(5, end);
+}
+
+.interface-shot:hover .plugin-shot {
+  animation: korv-pixel-hover 280ms steps(4, end);
+}
+
+.status-dot,
+.signal-indicator i {
+  animation-name: korv-pixel-pulse;
+}
+
+@media (max-width: 700px) {
+  .gallery-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 7px;
+  }
+
+  .gallery-hint {
+    display: none;
+  }
+
+  .gallery-buttons {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .gallery-controls > span:first-child {
+    width: 100%;
+  }
+
+  .gallery-buttons {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-visual,
+  .interface-shot:hover .plugin-shot,
+  .status-dot,
+  .signal-indicator i {
+    animation: none;
+  }
+
+  .plugin-slide {
+    transition: none;
+  }
+
+  .animation-ready {
+    opacity: 1;
+    transform: none;
+  }
+}
