@@ -55,6 +55,7 @@ private:
     // ---- Drum page helpers ------------------------------------------------------
     void bindDrumTrack (int track);
     void cycleDrumSound();
+    void updateDrumSoundButton();
     void chooseSampleFile();
     void updateSampleDisplay();
 
@@ -90,6 +91,7 @@ private:
     PixelButton tempoMinusButton { "-" }, tempoPlusButton { "+" };
     PixelButton patternPrevButton { "<" }, patternNextButton { ">" };
     PixelButton presetsNavButton { "PRESETS" };
+    PixelButton presetPrevButton { "PRV" }, presetNextButton { "NXT" };
     PixelFader masterFader { false };
     PixelMeter meterL { true, 16 }, meterR { true, 16 };
 
@@ -241,6 +243,8 @@ private:
     std::array<juce::Label, Korv::Drums::maxSynthParamsPerTrack> synthLabels;
 
     int selectedDrumTrack = 0;
+    /** Per-track one-shot sound index (-1 = custom/no sound chosen yet). */
+    std::array<int, Korv::Drums::numTracks> drumSoundIndices {};
 
     std::array<std::unique_ptr<SliderAttachment>, Korv::Drums::maxSynthParamsPerTrack> synthAttachments;
     std::unique_ptr<SliderAttachment> drumVolumeAttachment, drumPanAttachment;

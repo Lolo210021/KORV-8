@@ -15,6 +15,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
       presetList ("presets", &presetListModel)
 {
     setLookAndFeel (&monoLookAndFeel);
+    drumSoundIndices.fill (-1);
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
     subtitleLabel.setText ("GROOVEBOX  V0.15.0", juce::dontSendNotification);
@@ -41,6 +42,8 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     addAndMakeVisible (tempoMinusButton);
     addAndMakeVisible (tempoPlusButton);
 
+    playButton.pixelText = true;   // big pixel-font transport labels
+    stopButton.pixelText = true;
     playButton.onClick = [this] { processor.groovebox.start(); };
     stopButton.onClick = [this] { processor.groovebox.stop(); };
     addAndMakeVisible (playButton);
@@ -64,6 +67,12 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     presetsNavButton.onClick = [this] { showPage (2); };
     addAndMakeVisible (presetsNavButton);
+
+    // Mini preset browser directly in the header console.
+    presetPrevButton.onClick = [this] { stepPreset (-1); };
+    presetNextButton.onClick = [this] { stepPreset (+1); };
+    addAndMakeVisible (presetPrevButton);
+    addAndMakeVisible (presetNextButton);
 
     addAndMakeVisible (engineDisplay);
 
@@ -387,8 +396,8 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     // All components exist now: setSize() triggers the first full layout.
     setResizable (true, true);
-    setResizeLimits (1240, 840, 1920, 1200);
-    setSize (1400, 940);
+    setResizeLimits (1180, 840, 1920, 1200);
+    setSize (1280, 860); // compact groovebox default
 
     showPage (0);
     timerCallback(); // populate all readouts immediately (no empty screens)
@@ -634,18 +643,22 @@ void Korv8AudioProcessorEditor::bindDrumTrack (int track)
     drumSampPitchAttachment = std::make_unique<SliderAttachment> (
         processor.parameters, Korv::Drums::parameterId (track, "sampPitch"), drumSampPitchKnob);
     updateSampleDisplay();
+    updateDrumSoundButton();
 }
 
-void Korv8AudioProcessorEditor::cycleDrumSound()
+void Korv8AudioProcessorEditor::updateDrumSoundButton()
 {
-    auto& pm = processor.getPresetManager();
-    const juce::String prefix = "drum."
-                              + juce::String (Korv::Drums::getTrackDef (selectedDrumTrack).key)
-                              + ".";
-    const juce::String currentName = pm.getCurrentPresetName();
+    const int track = selectedDrumTrack;
+    const int idx = drumSoundIndices[(size_t) track];
+    if (idx < 0)
+    {
+        drumSoundButton.setButtonText ("SOUND >");
+        return;
+    }
 
-    juce::Array<int> matches;
-    int current = -1;
+    const juce::String prefix = "drum."
+                              + juce::String (Korv::Drums::getTrackDef (track).key) + ".";
+    int seen = 0;
     for (int i = 0; i < Korv::PresetManager::getNumFactoryPresets(); ++i)
     {
         Korv::PresetEntry e;
@@ -653,21 +666,47 @@ void Korv8AudioProcessorEditor::cycleDrumSound()
         Korv::PresetManager::getFactoryPreset (i, e, values);
         if (e.category == "Drums" && values.contains (prefix))
         {
-            if (e.name == currentName)
-                current = matches.size();
-            matches.add (i);
+            if (seen == idx)
+            {
+                drumSoundButton.setButtonText (e.name.toUpperCase());
+                return;
+            }
+            ++seen;
         }
     }
+    drumSoundButton.setButtonText ("SOUND >");
+}
 
+void Korv8AudioProcessorEditor::cycleDrumSound()
+{
+    auto& pm = processor.getPresetManager();
+    const int track = selectedDrumTrack;
+    const juce::String prefix = "drum."
+                              + juce::String (Korv::Drums::getTrackDef (track).key) + ".";
+
+    juce::Array<int> matches;
+    for (int i = 0; i < Korv::PresetManager::getNumFactoryPresets(); ++i)
+    {
+        Korv::PresetEntry e;
+        juce::String values;
+        Korv::PresetManager::getFactoryPreset (i, e, values);
+        if (e.category == "Drums" && values.contains (prefix))
+            matches.add (i);
+    }
     if (matches.isEmpty())
         return;
 
-    const int next = (current + 1) % matches.size();
+    int& idx = drumSoundIndices[(size_t) track];
+    idx = (idx + 1) % matches.size();
+
     Korv::PresetEntry e;
     juce::String values;
-    Korv::PresetManager::getFactoryPreset (matches.getReference (next), e, values);
+    Korv::PresetManager::getFactoryPreset (matches.getReference (idx), e, values);
     if (pm.loadPreset (e))
+    {
+        updateDrumSoundButton();
         flashPresetDisplay();
+    }
 }
 
 void Korv8AudioProcessorEditor::chooseSampleFile()
@@ -948,7 +987,7 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
     // Everything that used to be in the separate top bar now lives in the
     // same hardware console as the engine screen (ANALOG + FM etc.).
     auto header = getLocalBounds().removeFromTop (124);
-    g.setColour (panel);
+    g.setColour (juce::Colour (0xff000000));   // big black transport banner
     g.fillRect (header);
     g.setColour (border);
     g.drawLine (0.0f, 124.0f, (float) getWidth(), 124.0f);   // console bottom
@@ -963,8 +1002,8 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
     // Group separators: clean visual hierarchy inside the console.
     g.setColour (border);
     g.drawLine (140.0f, 14.0f, 140.0f, 60.0f, 1.0f);         // logo zone (row 1)
-    for (const int x : { 112, 182, 320, 460, 562 })          // control groups (row 2)
-        g.drawLine ((float) x, 78.0f, (float) x, 110.0f, 1.0f);
+    for (const int x : { 112, 182, 372, 474, 614 })          // control groups (row 2)
+        g.drawLine ((float) x, 76.0f, (float) x, 112.0f, 1.0f);
 }
 
 void Korv8AudioProcessorEditor::resized()
@@ -977,19 +1016,21 @@ void Korv8AudioProcessorEditor::resized()
     auto header = area.removeFromTop (124);
     subtitleLabel.setBounds (22, 50, 116, 14);
     engineDisplay.setBounds (150, 8, 480, 56);
-    topBarPresetDisplay.setBounds (644, 8, 300, 56);
+    topBarPresetDisplay.setBounds (644, 8, 220, 56);
+    presetPrevButton.setBounds (872, 20, 44, 32);
+    presetNextButton.setBounds (922, 20, 44, 32);
 
     bpmDisplay.setBounds (22, 72, 90, 44);
     tempoMinusButton.setBounds (116, 79, 28, 30);
     tempoPlusButton.setBounds (148, 79, 28, 30);
-    playButton.setBounds (188, 79, 60, 30);
-    stopButton.setBounds (254, 79, 60, 30);
-    patternPrevButton.setBounds (326, 79, 26, 30);
-    patternDisplay.setBounds (356, 72, 70, 44);
-    patternNextButton.setBounds (430, 79, 26, 30);
-    presetsNavButton.setBounds (466, 79, 86, 30);
+    playButton.setBounds (188, 74, 84, 40);
+    stopButton.setBounds (280, 74, 84, 40);
+    patternPrevButton.setBounds (380, 79, 26, 30);
+    patternDisplay.setBounds (410, 72, 70, 44);
+    patternNextButton.setBounds (484, 79, 26, 30);
+    presetsNavButton.setBounds (520, 79, 86, 30);
 
-    int navX = 568;
+    int navX = 622;
     for (auto* b : navButtons)
     {
         const int w = (b->getButtonText() == "SEQUENCEUR") ? 150 : 110;
@@ -1060,14 +1101,14 @@ void Korv8AudioProcessorEditor::resized()
         {
             auto lp = left.reduced (14);
             lp.removeFromTop (26); // caption
-            auto trigRow = lp.removeFromTop (42);
+            auto trigRow = lp.removeFromTop (36);
             triggerButton.setBounds (trigRow.removeFromLeft (trigRow.getWidth() / 2).reduced (0, 2));
             drumSoundButton.setBounds (trigRow.reduced (0, 2));
-            lp.removeFromTop (10);
+            lp.removeFromTop (8);
             drumTrackMeter.setBounds (lp.removeFromTop (22));
-            lp.removeFromTop (16);
+            lp.removeFromTop (12);
 
-            auto knobsRow = lp.removeFromTop (150);
+            auto knobsRow = lp.removeFromTop (120);
             const int cw = knobsRow.getWidth() / 2;
             auto c1 = knobsRow.removeFromLeft (cw);
             drumVolumeLabel.setBounds (c1.removeFromTop (14));
@@ -1075,26 +1116,26 @@ void Korv8AudioProcessorEditor::resized()
             drumPanLabel.setBounds (knobsRow.removeFromTop (14));
             drumPanKnob.setBounds (knobsRow.reduced (2, 1));
 
-            lp.removeFromTop (12);
+            lp.removeFromTop (10);
             auto btnRow = lp.removeFromTop (34);
             drumMuteButton.setBounds (btnRow.removeFromLeft (btnRow.getWidth() / 2).reduced (2, 0));
             drumSoloButton.setBounds (btnRow.reduced (2, 0));
 
             // ---- Sampler section ------------------------------------------------
-            lp.removeFromTop (10);
+            lp.removeFromTop (8);
             auto srcRow = lp.removeFromTop (26);
             const int srcW = srcRow.getWidth() / 2;
             for (auto* b : drumSourceButtons)
                 b->setBounds (srcRow.removeFromLeft (srcW).reduced (2, 0));
-            lp.removeFromTop (8);
+            lp.removeFromTop (6);
 
             auto loadRow = lp.removeFromTop (40);
             loadSampleButton.setBounds (loadRow.removeFromLeft (90).reduced (2, 2));
             loadRow.removeFromLeft (8);
             sampleDisplay.setBounds (loadRow);
-            lp.removeFromTop (8);
+            lp.removeFromTop (6);
 
-            auto pitchCell = lp.removeFromTop (110);
+            auto pitchCell = lp.removeFromTop (90);
             drumSampPitchLabel.setBounds (pitchCell.removeFromTop (14));
             drumSampPitchKnob.setBounds (pitchCell.reduced (2, 1));
         }

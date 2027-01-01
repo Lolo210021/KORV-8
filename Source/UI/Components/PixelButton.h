@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include "../Theme.h"
+#include "../PixelFont.h"
 
 namespace Korv::UI
 {
@@ -21,6 +22,10 @@ public:
     }
 
     ~PixelButton() override { setLookAndFeel (nullptr); }
+
+    /** Draws the label with the 3x5 pixel font instead of the UI font
+        (used for the big transport buttons). */
+    bool pixelText = false;
 
 private:
     class Look final : public juce::LookAndFeel_V4
@@ -66,9 +71,17 @@ private:
                              bool isMouseOverButton, bool isButtonDown) override
         {
             juce::ignoreUnused (isMouseOverButton, isButtonDown);
+            const auto textColour = button.getToggleState() ? Theme::activeInvert
+                                                          : button.findColour (juce::TextButton::textColourOffId);
+            auto& pb = static_cast<PixelButton&> (button);
+            if (pb.pixelText)
+            {
+                PixelFont::drawTextCentred (g, button.getButtonText(),
+                                            button.getLocalBounds(), 3, textColour);
+                return;
+            }
             g.setFont (Theme::uiFont (13.0f));
-            g.setColour (button.getToggleState() ? Theme::activeInvert
-                                                 : button.findColour (juce::TextButton::textColourOffId));
+            g.setColour (textColour);
             g.drawText (button.getButtonText(), button.getLocalBounds().reduced (4, 0),
                         juce::Justification::centred, false);
         }
