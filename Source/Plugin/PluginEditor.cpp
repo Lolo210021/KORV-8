@@ -18,7 +18,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
     subtitleLabel.setText (juce::String ("HYBRID GROOVEBOX  ") + Korv::Theme::middot()
-                               + "  v0.7.0", juce::dontSendNotification);
+                               + "  v0.8.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (11.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
@@ -93,9 +93,28 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     synthPage.addAndMakeVisible (envPanel);
     synthPage.addAndMakeVisible (outputPanel);
 
+    // Oscillator bank selector (OSC 1 / 2 / 3): the waveform buttons and
+    // the LEVEL/TUNE/FINE knobs below re-bind to the selected oscillator.
+    for (int o = 0; o < Korv::numOscillators; ++o)
+    {
+        auto* b = oscSelectorButtons.add (new PixelButton ("OSC " + juce::String (o + 1)));
+        b->onClick = [this, o] { bindOscillator (o); };
+        synthPage.addAndMakeVisible (b);
+    }
+
     styleLabel (waveformLabel, "WAVEFORM", synthPage);
-    createChoiceButtons (waveformButtons, { "SAW", "SQR", "TRI", "SIN" },
-                         Korv::ParamIDs::waveform, synthPage);
+    const juce::StringArray waveLabels { "SAW", "SQR", "TRI", "SIN" };
+    for (int i = 0; i < waveLabels.size(); ++i)
+    {
+        auto* b = waveformButtons.add (new PixelButton (waveLabels[i]));
+        b->onClick = [this, i]
+        {
+            if (auto* param = processor.parameters.getParameter (
+                    Korv::oscillatorParamId (selectedOsc, "wave")))
+                param->setValueNotifyingHost (i / 3.0f); // choice: index / (count - 1)
+        };
+        synthPage.addAndMakeVisible (b);
+    }
 
     styleLabel (filterTypeLabel, "FILTER TYPE", synthPage);
     createChoiceButtons (filterTypeButtons, { "LP12", "LP24", "HP12", "BP12" },
@@ -109,7 +128,9 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     synthPage.addAndMakeVisible (envelopeDisplay);
     synthPage.addAndMakeVisible (voiceDisplaySynth);
 
-    styleKnob (oscLevelKnob, "Osc Level", 1.0);
+    styleKnob (oscLevelKnob, "Level", 1.0);
+    styleKnob (oscTuneKnob,  "Tune", 0.0);
+    styleKnob (oscFineKnob,  "Fine", 0.0);
     styleKnob (subKnob,       "Sub",       0.0);
     styleKnob (noiseKnob,     "Noise",     0.0);
     styleKnob (glideKnob,     "Glide",     0.0);
@@ -130,7 +151,9 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     styleKnob (releaseKnob,   "Release",   0.4);
     styleKnob (volumeKnob,    "Volume",    0.8);
 
-    styleLabel (oscLevelLabel, "OSC LEVEL", synthPage);
+    styleLabel (oscLevelLabel, "LEVEL",     synthPage);
+    styleLabel (oscTuneLabel,  "TUNE",      synthPage);
+    styleLabel (oscFineLabel,  "FINE",      synthPage);
     styleLabel (subLabel,       "SUB",        synthPage);
     styleLabel (noiseLabel,     "NOISE LVL",  synthPage);
     styleLabel (glideLabel,     "GLIDE",      synthPage);
@@ -151,7 +174,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     styleLabel (releaseLabel,   "RELEASE",    synthPage);
     styleLabel (volumeLabel,    "VOLUME",     synthPage);
 
-    oscLevelAttachment = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::oscLevel, oscLevelKnob);
+    // Oscillator bank attachments are (re)created by bindOscillator().
     subAttachment       = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::subLevel,    subKnob);
     noiseAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::noiseLevel,  noiseKnob);
     glideAttachment     = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::glideTime,   glideKnob);
@@ -171,6 +194,8 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     sustainAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::sustain,     sustainKnob);
     releaseAttachment   = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::release,     releaseKnob);
     volumeAttachment    = std::make_unique<SliderAttachment> (processor.parameters, Korv::ParamIDs::volume,      volumeKnob);
+
+    bindOscillator (0); // initial oscillator bank binding (OSC 1)
 
     // ---- PRESETS page ----------------------------------------------------------------
     auto& presets = processor.getPresetManager();
@@ -535,6 +560,30 @@ void Korv8AudioProcessorEditor::bindDrumTrack (int track)
 }
 
 //==============================================================================
+// Synth oscillator bank logic
+//==============================================================================
+
+void Korv8AudioProcessorEditor::bindOscillator (int osc)
+{
+    selectedOsc = juce::jlimit (0, Korv::numOscillators - 1, osc);
+
+    for (int i = 0; i < oscSelectorButtons.size(); ++i)
+        oscSelectorButtons[i]->setToggleState (i == selectedOsc, juce::dontSendNotification);
+
+    // Rebind LEVEL / TUNE / FINE to the selected oscillator's parameters.
+    oscLevelAttachment = std::make_unique<SliderAttachment> (
+        processor.parameters, Korv::oscillatorParamId (selectedOsc, "level"), oscLevelKnob);
+    oscTuneAttachment = std::make_unique<SliderAttachment> (
+        processor.parameters, Korv::oscillatorParamId (selectedOsc, "tune"), oscTuneKnob);
+    oscFineAttachment = std::make_unique<SliderAttachment> (
+        processor.parameters, Korv::oscillatorParamId (selectedOsc, "fine"), oscFineKnob);
+
+    oscLevelKnob.setDefaultValue (selectedOsc == 0 ? 1.0 : 0.0);
+    oscTuneKnob.setDefaultValue (0.0);
+    oscFineKnob.setDefaultValue (0.0);
+}
+
+//==============================================================================
 // Sequencer page logic
 //==============================================================================
 
@@ -663,7 +712,8 @@ void Korv8AudioProcessorEditor::timerCallback()
 
     // Synth page feedback.
     const auto& params = processor.parameters;
-    waveformDisplay.setWaveformType ((int) params.getRawParameterValue (Korv::ParamIDs::waveform)->load());
+    waveformDisplay.setWaveformType ((int) params.getRawParameterValue (
+        Korv::oscillatorParamId (selectedOsc, "wave"))->load());
     envelopeDisplay.setADSR (params.getRawParameterValue (Korv::ParamIDs::attack)->load(),
                              params.getRawParameterValue (Korv::ParamIDs::decay)->load(),
                              params.getRawParameterValue (Korv::ParamIDs::sustain)->load(),
@@ -671,7 +721,7 @@ void Korv8AudioProcessorEditor::timerCallback()
     voiceDisplaySynth.setMainText (juce::String (voices), 3);
     voiceDisplaySynth.setSubText ("VOICES / 16");
 
-    updateChoiceGroup (waveformButtons, Korv::ParamIDs::waveform);
+    updateChoiceGroup (waveformButtons, Korv::oscillatorParamId (selectedOsc, "wave"));
     updateChoiceGroup (filterTypeButtons, Korv::ParamIDs::filterType);
     updateChoiceGroup (noiseColorButtons, Korv::ParamIDs::noiseColor);
 }
@@ -871,7 +921,7 @@ void Korv8AudioProcessorEditor::resized()
         auto sp = synthPage.getLocalBounds();
         constexpr int gap = 10;
 
-        auto topRow = sp.removeFromTop (juce::roundToInt ((float) sp.getHeight() * 0.46f));
+        auto topRow = sp.removeFromTop (juce::roundToInt ((float) sp.getHeight() * 0.52f));
         sp.removeFromTop (gap);
         auto bottomRow = sp;
 
@@ -909,24 +959,34 @@ void Korv8AudioProcessorEditor::resized()
                 b->setBounds (row.removeFromLeft (w).reduced (2, 0));
         };
 
-        // Oscillator panel: waveform buttons, display, 4 knobs, noise color
+        // Oscillator panel: osc selector, waveform buttons + display,
+        // 6 knobs (LEVEL/TUNE/FINE/SUB/NOISE/GLIDE), noise color.
         {
             auto r = oscR.reduced (12);
             r.removeFromTop (24); // caption
-            placeButtonRow (r.removeFromTop (42), waveformLabel, waveformButtons);
-            r.removeFromTop (6);
-            waveformDisplay.setBounds (r.removeFromTop (56));
-            r.removeFromTop (8);
 
-            auto knobs = r.removeFromTop (r.getHeight() - 44);
-            const int cellW = knobs.getWidth() / 4;
+            auto selRow = r.removeFromTop (26);
+            const int selW = selRow.getWidth() / Korv::numOscillators;
+            for (auto* b : oscSelectorButtons)
+                b->setBounds (selRow.removeFromLeft (selW).reduced (2, 0));
+            r.removeFromTop (6);
+
+            placeButtonRow (r.removeFromTop (36), waveformLabel, waveformButtons);
+            r.removeFromTop (4);
+            waveformDisplay.setBounds (r.removeFromTop (40));
+            r.removeFromTop (6);
+
+            auto knobs = r.removeFromTop (r.getHeight() - 36);
+            const int cellW = knobs.getWidth() / 6;
             placeKnob (knobs.removeFromLeft (cellW), oscLevelLabel, oscLevelKnob);
+            placeKnob (knobs.removeFromLeft (cellW), oscTuneLabel, oscTuneKnob);
+            placeKnob (knobs.removeFromLeft (cellW), oscFineLabel, oscFineKnob);
             placeKnob (knobs.removeFromLeft (cellW), subLabel, subKnob);
             placeKnob (knobs.removeFromLeft (cellW), noiseLabel, noiseKnob);
             placeKnob (knobs, glideLabel, glideKnob);
 
             r.removeFromTop (4);
-            placeButtonRow (r, noiseColorLabel, noiseColorButtons, 22);
+            placeButtonRow (r, noiseColorLabel, noiseColorButtons, 20);
         }
 
         // FM panel: 2 rows of 3 knobs

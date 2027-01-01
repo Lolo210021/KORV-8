@@ -8,7 +8,8 @@ dub, industrial and experimental electronic music: a hybrid synthesizer
 a hardware-inspired step sequencer with parameter locks, a modulation matrix,
 a professional effects architecture, and a complete preset/project system.
 
-**Current status: v0.7.0 — pixel-art design system & hardware groovebox
+**Current status: v0.8.0 — 3-oscillator bank (wave/tune/fine/level per
+oscillator) & 51 factory presets, on the v0.7.0 pixel-art hardware
 layout (16-step sequencer always at the bottom).**
 See [docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
 and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.

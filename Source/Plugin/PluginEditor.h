@@ -55,6 +55,9 @@ private:
     // ---- Drum page helpers ------------------------------------------------------
     void bindDrumTrack (int track);
 
+    // ---- Synth oscillator bank helpers --------------------------------------------
+    void bindOscillator (int osc);
+
     // ---- Sequencer page helpers ---------------------------------------------------
     void refreshSequencerGrid();
     void updateSequencerStatus();
@@ -104,6 +107,7 @@ private:
     PixelPanel outputPanel { "Output" };
 
     juce::OwnedArray<PixelButton> waveformButtons, filterTypeButtons, noiseColorButtons;
+    juce::OwnedArray<PixelButton> oscSelectorButtons;
     juce::Label waveformLabel, filterTypeLabel, noiseColorLabel;
 
     PixelWaveform waveformDisplay;
@@ -111,6 +115,7 @@ private:
     PixelDisplay voiceDisplaySynth;
 
     PixelKnob oscLevelKnob, subKnob, noiseKnob, glideKnob;
+    PixelKnob oscTuneKnob, oscFineKnob;
     PixelKnob fmLevelKnob, fmRatioKnob, fmIndexKnob;
     PixelKnob fmFeedbackKnob, fmEnvAmountKnob, fmEnvDecayKnob;
     PixelKnob cutoffKnob, resonanceKnob, driveKnob;
@@ -119,6 +124,7 @@ private:
     PixelKnob volumeKnob;
 
     juce::Label oscLevelLabel, subLabel, noiseLabel, glideLabel;
+    juce::Label oscTuneLabel, oscFineLabel;
     juce::Label fmLevelLabel, fmRatioLabel, fmIndexLabel;
     juce::Label fmFeedbackLabel, fmEnvAmountLabel, fmEnvDecayLabel;
     juce::Label cutoffLabel, resonanceLabel, driveLabel;
@@ -244,6 +250,8 @@ private:
 
     std::unique_ptr<SliderAttachment> masterAttachment;
     std::unique_ptr<SliderAttachment> oscLevelAttachment;
+    std::unique_ptr<SliderAttachment> oscTuneAttachment, oscFineAttachment;
+    int selectedOsc = 0;
     std::unique_ptr<SliderAttachment> subAttachment, noiseAttachment, glideAttachment;
     std::unique_ptr<SliderAttachment> fmLevelAttachment, fmRatioAttachment, fmIndexAttachment;
     std::unique_ptr<SliderAttachment> fmFeedbackAttachment, fmEnvAmountAttachment, fmEnvDecayAttachment;

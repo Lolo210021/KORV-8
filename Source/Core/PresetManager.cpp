@@ -107,6 +107,24 @@ namespace
         { "Echo Texture", "Dub Techno",
           "oscLevel=0.2,fmLevel=0.5,fmRatio=1.41,fmIndex=1.8,fmFeedback=0.35,fmEnvAmount=0.25,fmEnvDecay=1.8,waveform=3,noiseLevel=0.1,noiseColor=1,cutoff=2200,resonance=0.9,filterEnvAmount=0.2,filterEnvDecay=1.4,attack=0.6,decay=1.2,sustain=0.65,release=2.8,volume=0.55" },
 
+        // ---- Multi-oscillator presets (3-oscillator bank, v0.8.0) ----------------
+        { "Triple Saw Stack", "Bass",
+          "waveform=0,oscLevel=0.6,osc2Wave=0,osc2Level=0.5,osc2Fine=14,osc3Wave=0,osc3Level=0.5,osc3Fine=-14,cutoff=900,resonance=1.2,filterType=1,filterEnvAmount=0.3,filterEnvDecay=0.15,attack=0.005,decay=0.3,sustain=0.6,release=0.2,volume=0.85" },
+        { "Supersaw Lead", "Leads",
+          "waveform=0,oscLevel=0.55,osc2Wave=0,osc2Level=0.5,osc2Fine=18,osc3Wave=0,osc3Level=0.5,osc3Fine=-18,cutoff=5000,resonance=1.5,filterEnvAmount=0.4,filterEnvDecay=0.25,attack=0.01,decay=0.4,sustain=0.7,release=0.5,volume=0.7" },
+        { "Octave Square Bass", "Bass",
+          "waveform=0,oscLevel=0.7,osc2Wave=1,osc2Tune=-12,osc2Level=0.45,cutoff=500,resonance=3,filterType=1,filterEnvAmount=0.5,filterEnvDecay=0.12,attack=0.001,decay=0.25,sustain=0.4,release=0.12,volume=0.9" },
+        { "Dual Sine Pad", "Pads",
+          "waveform=3,oscLevel=0.6,osc2Wave=3,osc2Tune=12,osc2Level=0.35,osc3Wave=3,osc3Tune=-12,osc3Level=0.25,cutoff=2500,attack=1.0,decay=1.5,sustain=0.75,release=3.0,volume=0.55" },
+        { "Acid Dual Drive", "Acid",
+          "waveform=0,oscLevel=0.7,osc2Wave=0,osc2Fine=20,osc2Level=0.4,cutoff=350,resonance=7.5,filterType=1,filterEnvAmount=0.85,filterEnvDecay=0.1,filterDrive=0.5,attack=0.001,decay=0.15,sustain=0,release=0.1,volume=0.85" },
+        { "FM Analog Stack", "Hardgroove",
+          "waveform=0,oscLevel=0.5,osc2Wave=1,osc2Tune=12,osc2Level=0.3,fmLevel=0.6,fmRatio=2,fmIndex=4,fmEnvAmount=0.6,fmEnvDecay=0.15,cutoff=2500,resonance=2,filterEnvAmount=0.5,filterEnvDecay=0.1,attack=0.002,decay=0.18,sustain=0,release=0.2,volume=0.8" },
+        { "Glass Arp", "Leads",
+          "waveform=2,oscLevel=0.5,osc2Wave=3,osc2Tune=24,osc2Level=0.4,fmLevel=0.3,fmRatio=3.5,fmIndex=2,cutoff=7000,attack=0.001,decay=0.25,sustain=0.2,release=0.4,volume=0.7" },
+        { "Warehouse Sub Stack", "Hardgroove",
+          "waveform=3,oscLevel=0.8,osc2Wave=3,osc2Tune=-12,osc2Level=0.6,subLevel=0.3,cutoff=300,resonance=1,filterDrive=0.4,attack=0.005,decay=0.35,sustain=0.7,release=0.2,volume=0.9" },
+
         // ---- Drum kits (all 8 tracks configured) ---------------------------------
         { "Hardgroove Kit", "Drums",
           "drum.kick.pitch=52,drum.kick.punch=3.2,drum.kick.pitchDecay=0.03,drum.kick.decay=0.32,drum.kick.click=0.35,drum.kick.drive=0.55,drum.kick.tone=3200,drum.kick.volume=0.9,"

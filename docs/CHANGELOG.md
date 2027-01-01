@@ -1,5 +1,37 @@
 # KORV-8 — Changelog
 
+## [0.8.0] — Multi-oscillator bank & expanded preset library (2027-01-04)
+
+Three independent band-limited oscillators per voice, each with waveform,
+tune (±24 st), fine (±50 cents) and level. Oscillators 2/3 default to
+level 0, so every v1–v6 patch and preset sounds bit-identical after the
+upgrade. **184 automated checks passing**; AU re-validated; 51 factory
+presets (8 new multi-oscillator patches).
+
+### Added
+- **Oscillator bank DSP** (`SynthEngine::Voice`): shared `renderOsc()`
+  (PolyBLEP saw/square, integrator triangle, sine) drives 3 independent
+  oscillator states; per-block frequency ratios from tune + fine.
+  Oscillator 1 keeps its original parameter IDs (`waveform`, `oscLevel`)
+  and gains `osc1Tune`/`osc1Fine`.
+- **10 new parameters** (state v7, optional children — old states load
+  unchanged): osc1Tune, osc1Fine, and osc2/osc3 wave/tune/fine/level.
+- **SYNTH page oscillator selector**: OSC 1 / OSC 2 / OSC 3 hardware
+  buttons; the WAVEFORM buttons and the LEVEL/TUNE/FINE knobs re-bind to
+  the selected oscillator (same binding pattern as the drum tracks).
+  SUB / NOISE / GLIDE remain global.
+- **8 new factory presets** using the bank: Triple Saw Stack, Supersaw
+  Lead, Octave Square Bass, Dual Sine Pad, Acid Dual Drive, FM Analog
+  Stack, Glass Arp, Warehouse Sub Stack — all test-verified audible and
+  distinct (51/51).
+
+### Verified (behavior tests)
+- Osc 1 tune +12 st: zero crossings 659 → 1318 (exactly ×2).
+- Osc 2 alone at +12 st: 1318 crossings (audible, in tune).
+- Osc 3 alone at 0 st: 659 crossings (note pitch).
+- All oscillator levels 0: silence; new params default to 0 (epsilon-
+  tolerant APVTS comparison).
+
 ## [0.7.0] — Pixel-art design system & hardware groovebox layout (2027-01-03)
 
 Complete UI design system overhaul: strict monochrome pixel-art identity,

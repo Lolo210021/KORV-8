@@ -1063,6 +1063,89 @@ int main()
         }
     }
 
+    // ---- 17. Multi-oscillator bank ---------------------------------------------
+    std::cout << "\n-- Multi-oscillator bank\n";
+    {
+        auto makeOscProc = []
+        {
+            auto proc = std::make_unique<Korv8AudioProcessor>();
+            proc->prepareToPlay (44100.0, 512);
+            // Clean analog sine baseline: no FM, sub, noise or filter color.
+            setParamValue (*proc, Korv::ParamIDs::waveform, 3.0f);   // sine
+            setParamValue (*proc, Korv::ParamIDs::fmLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::subLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::noiseLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::cutoff, 18000.0f);
+            setParamValue (*proc, Korv::ParamIDs::resonance, 0.1f);
+            setParamValue (*proc, Korv::ParamIDs::filterDrive, 0.0f);
+            return proc;
+        };
+
+        // Baseline: oscillator 1 alone at A4 -> ~440 Hz crossing rate.
+        const auto base = renderNote (*makeOscProc(), 69, 172, 22050);
+        check (base.finite && base.peak > 0.01f, "oscillator 1 renders audible");
+
+        // Oscillator 1 tune +12 semitones doubles the frequency.
+        {
+            auto proc = makeOscProc();
+            setParamValue (*proc, Korv::ParamIDs::osc1Tune, 12.0f);
+            const auto r = renderNote (*proc, 69, 172, 22050);
+            check (r.crossings > base.crossings * 3 / 2,
+                   "osc 1 tune +12st doubles pitch (crossings "
+                   + juce::String (base.crossings) + " -> " + juce::String (r.crossings) + ")");
+        }
+
+        // Oscillator 2 alone (osc 1 muted), sine, +12 st: audible at 2x rate.
+        {
+            auto proc = makeOscProc();
+            setParamValue (*proc, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::osc2Wave, 3.0f);
+            setParamValue (*proc, Korv::ParamIDs::osc2Level, 1.0f);
+            setParamValue (*proc, Korv::ParamIDs::osc2Tune, 12.0f);
+            const auto r = renderNote (*proc, 69, 172, 22050);
+            check (r.finite && r.peak > 0.01f && r.crossings > base.crossings * 3 / 2,
+                   "osc 2 audible and tracks its tune (crossings "
+                   + juce::String (r.crossings) + ")");
+        }
+
+        // Oscillator 3 alone, sine at original pitch: same rate as baseline.
+        {
+            auto proc = makeOscProc();
+            setParamValue (*proc, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::osc3Wave, 3.0f);
+            setParamValue (*proc, Korv::ParamIDs::osc3Level, 1.0f);
+            const auto r = renderNote (*proc, 69, 172, 22050);
+            check (r.finite && r.peak > 0.01f
+                       && r.crossings > base.crossings * 4 / 5
+                       && r.crossings < base.crossings * 6 / 5,
+                   "osc 3 audible at the note pitch (crossings "
+                   + juce::String (r.crossings) + " vs " + juce::String (base.crossings) + ")");
+        }
+
+        // All oscillator levels at 0: silence (default levels keep old
+        // presets/states bit-identical when oscillators 2/3 are untouched).
+        {
+            auto proc = makeOscProc();
+            setParamValue (*proc, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::osc2Level, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::osc3Level, 0.0f);
+            const auto r = renderNote (*proc, 69, 20, 0);
+            check (r.peak < 1.0e-6f, "all oscillator levels 0: silent");
+        }
+
+        // New parameters exist with backward-compatible defaults.
+        {
+            Korv8AudioProcessor proc;
+            // APVTS normalized round-trip leaves a tiny float epsilon;
+            // compare with tolerance, not exact equality.
+            const float v2 = proc.parameters.getRawParameterValue (Korv::ParamIDs::osc2Level)->load();
+            const float v3 = proc.parameters.getRawParameterValue (Korv::ParamIDs::osc3Level)->load();
+            const float v1t = proc.parameters.getRawParameterValue (Korv::ParamIDs::osc1Tune)->load();
+            check (std::abs (v2) < 1.0e-4f && std::abs (v3) < 1.0e-4f && std::abs (v1t) < 1.0e-4f,
+                   "osc 2/3 default to level 0 (old patches unchanged)");
+        }
+    }
+
     // ---- Summary --------------------------------------------------------------------
     std::cout << "\n";
     if (failures == 0)

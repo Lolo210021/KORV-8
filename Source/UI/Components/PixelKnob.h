@@ -53,6 +53,7 @@ public:
     /** Compact hardware-style value formatting (pixel font charset). */
     static juce::String formatValue (double v)
     {
+        if (std::abs (v) < 0.005) v = 0.0; // avoid "-0.00" float epsilon
         const double a = std::abs (v);
         if (a >= 1000.0) return juce::String ((juce::int64) std::llround (v));
         if (a >= 100.0)  return juce::String (v, 1);

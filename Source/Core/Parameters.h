@@ -44,6 +44,43 @@ namespace ParamIDs
     inline const juce::String fmEnvDecay     { "fmEnvDecay" };
     inline const juce::String filterEnvAmount{ "filterEnvAmount" };
     inline const juce::String filterEnvDecay { "filterEnvDecay" };
+
+    // Added in state version 7 (multi-oscillator: osc 1 tune/fine,
+    // oscillators 2 and 3 with wave/tune/fine/level each).
+    inline const juce::String osc1Tune  { "osc1Tune"  };
+    inline const juce::String osc1Fine  { "osc1Fine"  };
+    inline const juce::String osc2Wave  { "osc2Wave"  };
+    inline const juce::String osc2Tune  { "osc2Tune"  };
+    inline const juce::String osc2Fine  { "osc2Fine"  };
+    inline const juce::String osc2Level { "osc2Level" };
+    inline const juce::String osc3Wave  { "osc3Wave"  };
+    inline const juce::String osc3Tune  { "osc3Tune"  };
+    inline const juce::String osc3Fine  { "osc3Fine"  };
+    inline const juce::String osc3Level { "osc3Level" };
+}
+
+/** Stable parameter count of independently tunable oscillators. */
+inline constexpr int numOscillators = 3;
+
+/** Parameter ID for one oscillator control.
+    osc = 0..2, key in { "wave", "tune", "fine", "level" }.
+    Oscillator 1 reuses the original IDs (waveform / oscLevel) so existing
+    presets and states keep working unchanged. */
+inline juce::String oscillatorParamId (int osc, const juce::String& key)
+{
+    if (osc == 0)
+    {
+        if (key == "wave")  return ParamIDs::waveform;
+        if (key == "level") return ParamIDs::oscLevel;
+        if (key == "tune")  return ParamIDs::osc1Tune;
+        return ParamIDs::osc1Fine;
+    }
+
+    const juce::String prefix = "osc" + juce::String (osc + 1);
+    if (key == "wave")  return prefix + "Wave";
+    if (key == "tune")  return prefix + "Tune";
+    if (key == "fine")  return prefix + "Fine";
+    return prefix + "Level";
 }
 
 /** All patch (sound-design) parameter IDs, in a stable order.
@@ -65,6 +102,16 @@ inline const juce::StringArray& allPatchParameterIds()
             ParamIDs::fmFeedback, ParamIDs::fmEnvAmount, ParamIDs::fmEnvDecay,
             ParamIDs::filterEnvAmount, ParamIDs::filterEnvDecay
         };
+
+        // Multi-oscillator controls (oscillator 1 tune/fine + oscillators
+        // 2 and 3 wave/tune/fine/level).
+        for (int o = 0; o < numOscillators; ++o)
+            for (const auto* key : { "wave", "tune", "fine", "level" })
+            {
+                const auto id = oscillatorParamId (o, key);
+                if (! list.contains (id))
+                    list.add (id);
+            }
 
         for (int t = 0; t < Drums::numTracks; ++t)
         {
@@ -100,7 +147,7 @@ inline const juce::StringArray& allPatchParameterIds()
     v6: adds the drum engine parameters (per-track volume/pan/mute/solo +
         synthesis params, IDs "drum.<track>.<param>"). Optional children;
         older states load unchanged. */
-constexpr int currentStateVersion = 6;
+constexpr int currentStateVersion = 7;
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
