@@ -15,8 +15,8 @@ namespace
 
     // Curated factory library. Every preset is a distinct, auditioned
     // parameter set on the current engines (analog + FM + sub/noise +
-    // multimode filter with envelope). Wavetable/drum presets are added
-    // as those engines land.
+    // multimode filter with envelope, and the 8-track procedural drum
+    // engine). Wavetable/sampler presets are added as those engines land.
     const FactoryPresetData factoryPresets[] =
     {
         // ---- Acid (filter envelope = the classic squelch) --------------------
@@ -98,6 +98,62 @@ namespace
           "waveform=2,cutoff=500,resonance=0.6,filterEnvAmount=0.15,filterEnvDecay=2.0,attack=2.0,decay=2.0,sustain=0.8,release=4.0,noiseLevel=0.12,noiseColor=1,volume=0.5" },
         { "Glass Pad", "Pads",
           "oscLevel=0.25,fmLevel=0.6,fmRatio=7,fmIndex=2.5,fmEnvAmount=0.4,fmEnvDecay=1.5,waveform=3,cutoff=6000,attack=1.0,decay=1.5,sustain=0.7,release=3.0,volume=0.5" },
+
+        // ---- Additional curated synth presets -----------------------------------
+        { "Liquid Acid", "Acid",
+          "waveform=0,cutoff=300,resonance=6,filterType=1,filterEnvAmount=0.7,filterEnvDecay=0.18,filterDrive=0.25,glideTime=0.06,attack=0.001,decay=0.2,sustain=0.05,release=0.12,volume=0.88" },
+        { "Hypnotic Stab", "Hardgroove",
+          "waveform=0,oscLevel=0.5,fmLevel=0.5,fmRatio=3,fmIndex=2.5,fmEnvAmount=0.5,fmEnvDecay=0.15,cutoff=1800,resonance=2.5,filterType=1,filterEnvAmount=0.55,filterEnvDecay=0.1,filterDrive=0.35,attack=0.002,decay=0.16,sustain=0,release=0.18,volume=0.82" },
+        { "Echo Texture", "Dub Techno",
+          "oscLevel=0.2,fmLevel=0.5,fmRatio=1.41,fmIndex=1.8,fmFeedback=0.35,fmEnvAmount=0.25,fmEnvDecay=1.8,waveform=3,noiseLevel=0.1,noiseColor=1,cutoff=2200,resonance=0.9,filterEnvAmount=0.2,filterEnvDecay=1.4,attack=0.6,decay=1.2,sustain=0.65,release=2.8,volume=0.55" },
+
+        // ---- Drum kits (all 8 tracks configured) ---------------------------------
+        { "Hardgroove Kit", "Drums",
+          "drum.kick.pitch=52,drum.kick.punch=3.2,drum.kick.pitchDecay=0.03,drum.kick.decay=0.32,drum.kick.click=0.35,drum.kick.drive=0.55,drum.kick.tone=3200,drum.kick.volume=0.9,"
+          "drum.snare.pitch=190,drum.snare.noise=0.75,drum.snare.decay=0.18,drum.snare.tone=3500,drum.snare.drive=0.35,drum.snare.volume=0.75,"
+          "drum.clap.bursts=3,drum.clap.spread=14,drum.clap.decay=0.2,drum.clap.tone=1800,drum.clap.drive=0.3,drum.clap.volume=0.7,"
+          "drum.hatc.pitch=420,drum.hatc.decay=0.05,drum.hatc.tone=8000,drum.hatc.metallic=0.7,drum.hatc.noise=0.35,drum.hatc.drive=0.15,drum.hatc.volume=0.55,"
+          "drum.hato.pitch=400,drum.hato.decay=0.35,drum.hato.tone=7500,drum.hato.metallic=0.65,drum.hato.noise=0.4,drum.hato.drive=0.1,drum.hato.volume=0.5,"
+          "drum.perca.pitch=240,drum.perca.decay=0.22,drum.perca.fmAmount=4,drum.perca.fmRatio=2.5,drum.perca.tone=3500,drum.perca.drive=0.3,drum.perca.volume=0.6,"
+          "drum.percb.pitch=360,drum.percb.decay=0.4,drum.percb.metallic=0.75,drum.percb.tone=5500,drum.percb.drive=0.25,drum.percb.volume=0.55,"
+          "drum.flex.pitch=120,drum.flex.decay=0.4,drum.flex.waveform=2,drum.flex.noise=0.15,drum.flex.tone=2500,drum.flex.drive=0.3,drum.flex.volume=0.6" },
+        { "Deep Techno Kit", "Drums",
+          "drum.kick.pitch=45,drum.kick.punch=1.8,drum.kick.pitchDecay=0.06,drum.kick.decay=0.55,drum.kick.click=0.12,drum.kick.drive=0.25,drum.kick.tone=1800,drum.kick.volume=0.95,"
+          "drum.snare.pitch=170,drum.snare.noise=0.6,drum.snare.decay=0.3,drum.snare.tone=2500,drum.snare.drive=0.15,drum.snare.volume=0.6,drum.snare.pan=0.05,"
+          "drum.clap.bursts=2,drum.clap.spread=18,drum.clap.decay=0.35,drum.clap.tone=1200,drum.clap.drive=0.1,drum.clap.volume=0.55,drum.clap.pan=-0.1,"
+          "drum.hatc.pitch=380,drum.hatc.decay=0.07,drum.hatc.tone=6000,drum.hatc.metallic=0.5,drum.hatc.noise=0.5,drum.hatc.drive=0.05,drum.hatc.volume=0.45,drum.hatc.pan=0.15,"
+          "drum.hato.pitch=360,drum.hato.decay=0.7,drum.hato.tone=5500,drum.hato.metallic=0.55,drum.hato.noise=0.45,drum.hato.drive=0.05,drum.hato.volume=0.4,drum.hato.pan=0.2,"
+          "drum.perca.pitch=180,drum.perca.decay=0.35,drum.perca.fmAmount=2,drum.perca.fmRatio=1.5,drum.perca.tone=2200,drum.perca.drive=0.15,drum.perca.volume=0.5,drum.perca.pan=-0.25,"
+          "drum.percb.pitch=280,drum.percb.decay=0.6,drum.percb.metallic=0.6,drum.percb.tone=4000,drum.percb.drive=0.1,drum.percb.volume=0.45,drum.percb.pan=0.3,"
+          "drum.flex.pitch=95,drum.flex.decay=0.6,drum.flex.waveform=0,drum.flex.noise=0.25,drum.flex.tone=1500,drum.flex.drive=0.1,drum.flex.volume=0.5" },
+        { "Industrial Kit", "Drums",
+          "drum.kick.pitch=58,drum.kick.punch=3.8,drum.kick.pitchDecay=0.02,drum.kick.decay=0.28,drum.kick.click=0.5,drum.kick.drive=0.9,drum.kick.tone=4500,drum.kick.volume=0.85,"
+          "drum.snare.pitch=210,drum.snare.noise=0.9,drum.snare.decay=0.22,drum.snare.tone=5000,drum.snare.drive=0.7,drum.snare.volume=0.7,"
+          "drum.clap.bursts=4,drum.clap.spread=9,drum.clap.decay=0.15,drum.clap.tone=2500,drum.clap.drive=0.6,drum.clap.volume=0.65,"
+          "drum.hatc.pitch=500,drum.hatc.decay=0.04,drum.hatc.tone=10000,drum.hatc.metallic=0.85,drum.hatc.noise=0.3,drum.hatc.drive=0.4,drum.hatc.volume=0.5,"
+          "drum.hato.pitch=480,drum.hato.decay=0.25,drum.hato.tone=9500,drum.hato.metallic=0.8,drum.hato.noise=0.35,drum.hato.drive=0.35,drum.hato.volume=0.45,"
+          "drum.perca.pitch=300,drum.perca.decay=0.18,drum.perca.fmAmount=6.5,drum.perca.fmRatio=3.7,drum.perca.tone=5000,drum.perca.drive=0.6,drum.perca.volume=0.55,"
+          "drum.percb.pitch=440,drum.percb.decay=0.3,drum.percb.metallic=0.9,drum.percb.tone=7000,drum.percb.drive=0.5,drum.percb.volume=0.5,"
+          "drum.flex.pitch=150,drum.flex.decay=0.25,drum.flex.waveform=3,drum.flex.noise=0.5,drum.flex.tone=3500,drum.flex.drive=0.7,drum.flex.volume=0.55" },
+        { "Minimal Kit", "Drums",
+          "drum.kick.pitch=48,drum.kick.punch=1.5,drum.kick.pitchDecay=0.04,drum.kick.decay=0.22,drum.kick.click=0.18,drum.kick.drive=0.15,drum.kick.tone=1500,drum.kick.volume=0.9,"
+          "drum.snare.pitch=200,drum.snare.noise=0.5,drum.snare.decay=0.12,drum.snare.tone=3000,drum.snare.drive=0.1,drum.snare.volume=0.55,"
+          "drum.clap.bursts=2,drum.clap.spread=10,drum.clap.decay=0.12,drum.clap.tone=1600,drum.clap.drive=0.1,drum.clap.volume=0.5,"
+          "drum.hatc.pitch=450,drum.hatc.decay=0.035,drum.hatc.tone=9000,drum.hatc.metallic=0.6,drum.hatc.noise=0.3,drum.hatc.drive=0.05,drum.hatc.volume=0.4,"
+          "drum.hato.pitch=430,drum.hato.decay=0.3,drum.hato.tone=8000,drum.hato.metallic=0.6,drum.hato.noise=0.35,drum.hato.drive=0.05,drum.hato.volume=0.35,"
+          "drum.perca.pitch=260,drum.perca.decay=0.15,drum.perca.fmAmount=2.5,drum.perca.fmRatio=2,drum.perca.tone=3000,drum.perca.drive=0.1,drum.perca.volume=0.45,"
+          "drum.percb.pitch=520,drum.percb.decay=0.25,drum.percb.metallic=0.5,drum.percb.tone=6000,drum.percb.drive=0.05,drum.percb.volume=0.4,"
+          "drum.flex.pitch=110,drum.flex.decay=0.3,drum.flex.waveform=1,drum.flex.noise=0.1,drum.flex.tone=2000,drum.flex.drive=0.1,drum.flex.volume=0.45" },
+
+        // ---- Individual drum one-shots ---------------------------------------------
+        { "Deep Kick", "Drums",
+          "drum.kick.pitch=42,drum.kick.punch=1.6,drum.kick.pitchDecay=0.08,drum.kick.decay=0.7,drum.kick.click=0.08,drum.kick.drive=0.2,drum.kick.tone=1200,drum.kick.volume=0.95" },
+        { "Distorted Kick", "Drums",
+          "drum.kick.pitch=60,drum.kick.punch=4,drum.kick.pitchDecay=0.015,drum.kick.decay=0.25,drum.kick.click=0.55,drum.kick.drive=1.0,drum.kick.tone=5000,drum.kick.volume=0.85" },
+        { "Tight Snare", "Drums",
+          "drum.snare.pitch=220,drum.snare.noise=0.65,drum.snare.decay=0.1,drum.snare.tone=4200,drum.snare.drive=0.25,drum.snare.volume=0.7" },
+        { "Metallic Hat", "Drums",
+          "drum.hatc.pitch=520,drum.hatc.decay=0.06,drum.hatc.tone=11000,drum.hatc.metallic=0.9,drum.hatc.noise=0.2,drum.hatc.drive=0.2,drum.hatc.volume=0.5" },
     };
 
     constexpr int numFactoryPresets = (int) (sizeof (factoryPresets) / sizeof (factoryPresets[0]));
@@ -105,9 +161,8 @@ namespace
 
 const juce::StringArray& PresetManager::getCategories()
 {
-    // "Drums" is added when the drum engine lands (no empty categories).
     static const juce::StringArray categories {
-        "Acid", "Bass", "Dub Techno", "Funky Techno",
+        "Acid", "Bass", "Drums", "Dub Techno", "Funky Techno",
         "Hardgroove", "Industrial", "Leads", "Pads"
     };
     return categories;

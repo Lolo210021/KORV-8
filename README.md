@@ -8,7 +8,8 @@ dub, industrial and experimental electronic music: a hybrid synthesizer
 a hardware-inspired step sequencer with parameter locks, a modulation matrix,
 a professional effects architecture, and a complete preset/project system.
 
-**Current status: v0.5.0 — FM engine, filter envelope & 32 refined presets.**
+**Current status: v0.6.0 — procedural drum engine, DRUMS page, simplified
+monochrome UI & 43 presets (incl. drum kits).**
 See [docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
 and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
 
@@ -27,14 +28,25 @@ and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
   SAVE/DEL), current preset name always visible and persisted.
 - **FM engine + filter envelope (v0.5.0)**: 2-operator DX-style FM
   (ratio, index, feedback, index envelope), bipolar filter envelope
-  (±4 octaves), oscillator level; new FM panel and filter-env knobs;
-  **32 curated presets** (24 refined with filter envelope + 8 FM presets:
-  bells, metallic leads, FM basses, stabs, pads), all test-verified.
-- Automated test suite (**127 checks**): parameters, state round-trip and
-  v1→v5 migrations, robustness, audio rendering, polyphony, sample rates,
+  (±4 octaves), oscillator level; new FM panel and filter-env knobs.
+- **Drum engine + DRUMS page (v0.6.0)**: 8 procedural drum tracks
+  (kick/snare/clap/hats/FM perc/metallic perc/flex) triggered on MIDI
+  channel 10 or via an RT-safe UI FIFO; per-track volume/pan/mute/solo;
+  real DRUMS page with track selector, trigger button, live meter and
+  per-track synthesis knobs. Navigation simplified to 5 sections
+  (SYNTH, DRUMS, SEQUENCER, FX, PRESETS); strictly monochrome UI with
+  condensed industrial typography + custom pixel font.
+- **Preset library (v0.6.0)**: 43 curated presets — synth categories
+  (Acid, Bass, Dub Techno, Funky Techno, Hardgroove, Industrial, Leads,
+  Pads) plus a **Drums** category with 4 full kits and 4 one-shots.
+  Drum parameters are included in preset save/load.
+- Automated test suite (**153 checks**): parameters, state round-trip and
+  v1→v6 migrations, robustness, audio rendering, polyphony, sample rates,
   DSP behavior (FM sidebands, filter envelope brightness, frequency
-  accuracy, filter stability), master gain/metering, offscreen UI
-  rendering, end-to-end UI interaction, full preset workflow.
+  accuracy, filter stability, drum pitch envelope), drum engine (all
+  8 tracks audible, mute, channel split, UI FIFO), master gain/metering,
+  offscreen UI rendering (SYNTH/DRUMS/PRESETS pages), end-to-end UI
+  interaction, full preset workflow.
 
 ## Building
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "Drums/DrumParams.h"
 
 namespace Korv
 {
@@ -50,16 +51,31 @@ namespace ParamIDs
     not part of a patch. Used by the preset system. */
 inline const juce::StringArray& allPatchParameterIds()
 {
-    static const juce::StringArray ids {
-        ParamIDs::waveform, ParamIDs::cutoff, ParamIDs::resonance,
-        ParamIDs::attack, ParamIDs::decay, ParamIDs::sustain, ParamIDs::release,
-        ParamIDs::volume, ParamIDs::filterType, ParamIDs::filterDrive,
-        ParamIDs::subLevel, ParamIDs::noiseLevel, ParamIDs::noiseColor,
-        ParamIDs::glideTime, ParamIDs::oscLevel,
-        ParamIDs::fmLevel, ParamIDs::fmRatio, ParamIDs::fmIndex,
-        ParamIDs::fmFeedback, ParamIDs::fmEnvAmount, ParamIDs::fmEnvDecay,
-        ParamIDs::filterEnvAmount, ParamIDs::filterEnvDecay
-    };
+    // Built once: synth parameters + every drum track's volume/pan and
+    // synthesis parameters (mute/solo are performance states, not sound,
+    // so they are intentionally excluded from presets).
+    static const juce::StringArray ids = [] {
+        juce::StringArray list {
+            ParamIDs::waveform, ParamIDs::cutoff, ParamIDs::resonance,
+            ParamIDs::attack, ParamIDs::decay, ParamIDs::sustain, ParamIDs::release,
+            ParamIDs::volume, ParamIDs::filterType, ParamIDs::filterDrive,
+            ParamIDs::subLevel, ParamIDs::noiseLevel, ParamIDs::noiseColor,
+            ParamIDs::glideTime, ParamIDs::oscLevel,
+            ParamIDs::fmLevel, ParamIDs::fmRatio, ParamIDs::fmIndex,
+            ParamIDs::fmFeedback, ParamIDs::fmEnvAmount, ParamIDs::fmEnvDecay,
+            ParamIDs::filterEnvAmount, ParamIDs::filterEnvDecay
+        };
+
+        for (int t = 0; t < Drums::numTracks; ++t)
+        {
+            list.add (Drums::parameterId (t, "volume"));
+            list.add (Drums::parameterId (t, "pan"));
+            const auto& def = Drums::getTrackDef (t);
+            for (int i = 0; i < def.numSynthParams; ++i)
+                list.add (Drums::parameterId (t, def.synthParams[i].key));
+        }
+        return list;
+    }();
     return ids;
 }
 
@@ -80,8 +96,11 @@ inline const juce::StringArray& allPatchParameterIds()
         (filterEnvAmount, filterEnvDecay). Optional children; older states
         load unchanged with the new parameters at their defaults
         (fmLevel = 0 and filterEnvAmount = 0, so old patches sound
-        identical). */
-constexpr int currentStateVersion = 5;
+        identical).
+    v6: adds the drum engine parameters (per-track volume/pan/mute/solo +
+        synthesis params, IDs "drum.<track>.<param>"). Optional children;
+        older states load unchanged. */
+constexpr int currentStateVersion = 6;
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 

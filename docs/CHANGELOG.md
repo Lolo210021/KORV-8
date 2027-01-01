@@ -1,5 +1,56 @@
 # KORV-8 — Changelog
 
+## [0.6.0] — Drum engine, DRUMS page, simplified monochrome UI & drum presets (2027-01-02)
+
+First fully procedural drum machine inside KORV-8, a real DRUMS page,
+a simplified 5-section navigation, and drum kits in the preset library.
+**153 automated checks passing**; AU re-validated (`auval` succeeded).
+
+### Added
+- **Drum engine** (`Source/Drums/`): 8 independent tracks (KICK, SNARE,
+  CLAP, HAT-C, HAT-O, PERC-A, PERC-B, FLEX), each with genuine procedural
+  DSP — kick with pitch envelope + click + drive + tone filter, snare
+  (tone + noise), clap (multi-burst sequencer), hats (6-square metallic
+  bank, 808-style inharmonic ratios), FM percussion (PERC-A), tuned
+  bell-ratio metallic percussion (PERC-B) and a flexible tonal/noise
+  generator (FLEX). 4 voices per track, steal-oldest.
+- **Triggering**: MIDI channel 10 only (notes 36/38/39/42/46/45/48/50),
+  plus an RT-safe SPSC FIFO for UI triggers. CC120/CC123 on channel 10
+  resets all drum voices. Channel-1 notes never touch the drums (tested).
+- **Per-track mixer params** (DAW-automatable): volume, pan, mute, solo.
+  Muted/soloed-out tracks keep rendering at zero gain so envelopes finish.
+- **DRUMS page**: pixel track selector (8 tracks), TRIGGER button, live
+  per-track meter, VOLUME/PAN knobs, MUTE/SOLO, and up to 7 synthesis
+  knobs rebound per track (real SliderAttachments, not mockups).
+- **Simplified navigation**: MIXER, MODULATION and PERFORMANCE sections
+  removed — 5 sections remain: SYNTH, DRUMS, SEQUENCER, FX, PRESETS.
+- **Strictly monochrome UI verified** (palette #080808/#111111/#191919/
+  #444444/#FFFFFF/#AAAAAA only) and condensed industrial typography
+  (Avenir Next Condensed on macOS, Arial Narrow on Windows, default sans
+  fallback). Elektron's actual typefaces are proprietary and are NOT
+  copied; the custom 3×5 PixelFont handles numeric/status displays.
+- **Preset library → 43 presets**: drum parameters (volume/pan + all
+  synthesis params, mute/solo excluded) are now part of presets; new
+  "Drums" category with 4 full kits (Hardgroove, Deep Techno, Industrial,
+  Minimal) and 4 one-shots (Deep Kick, Distorted Kick, Tight Snare,
+  Metallic Hat), plus 3 new synth presets (Liquid Acid, Hypnotic Stab,
+  Echo Texture).
+- State v6 (all `drum.*` parameters as optional children; v1–v5 states
+  load unchanged with drum defaults).
+
+### Fixed
+- **UTF-8 mojibake in UI texts**: JUCE's `String (const char*)`
+  constructor is ASCII-only; middle-dot separators now go through
+  `String::fromUTF8` (helper `Korv::Theme::middot()`).
+
+### Verified (behavior tests)
+- All 8 drum tracks render audible, finite audio from their MIDI note.
+- UI trigger FIFO produces sound; mute silences the track (peak < 1e-6).
+- Kick pitch envelope measured: crossing rate 172 Hz → 52 Hz (falls as
+  designed); kick pitch parameter changes tone (crossings 7 → 24).
+- DRUMS page renders offscreen (10k+ lit pixels) and is visually
+  inspected; SYNTH page re-verified after the typography change.
+
 ## [0.5.0] — FM engine, filter envelope & refined preset library (2027-01-01)
 
 Real FM synthesis and filter modulation, plus a refined/expanded preset

@@ -1,4 +1,5 @@
 #include "Parameters.h"
+#include "../Drums/DrumParams.h"
 
 namespace Korv
 {
@@ -117,6 +118,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
         ParameterID { ParamIDs::filterEnvDecay, 5 }, "Filter Env Decay",
         NormalisableRange<float> (0.005f, 2.0f, 0.001f, 0.4f), 0.2f,
         AudioParameterFloatAttributes().withLabel ("s")));
+
+    // ---- State version 6 (drum engine) ----------------------------------------
+    Drums::appendDrumParameters (params);
 
     return { params.begin(), params.end() };
 }

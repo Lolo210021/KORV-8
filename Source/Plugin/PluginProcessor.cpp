@@ -7,6 +7,7 @@ Korv8AudioProcessor::Korv8AudioProcessor()
       parameters (*this, nullptr, "PARAMETERS", Korv::createParameterLayout()),
       engine (parameters),
       presetManager (parameters),
+      drumEngine (parameters),
       masterGain (*parameters.getRawParameterValue (Korv::ParamIDs::masterGain))
 {
 }
@@ -14,11 +15,13 @@ Korv8AudioProcessor::Korv8AudioProcessor()
 void Korv8AudioProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     engine.prepareToPlay (sampleRate, samplesPerBlock);
+    drumEngine.prepareToPlay (sampleRate, samplesPerBlock);
 }
 
 void Korv8AudioProcessor::releaseResources()
 {
     engine.reset();
+    drumEngine.reset();
 }
 
 void Korv8AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -28,10 +31,18 @@ void Korv8AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     // Instrument with no input bus: always start from silence.
     buffer.clear();
 
+    // Synth engine (all MIDI channels except 10) + drum engine (channel 10
+    // + UI audition triggers). Both add into the same master bus.
     engine.renderBlock (buffer, midi);
+    drumEngine.renderBlock (buffer, midi);
 
-    // Master gain (attenuation only, applied after the engine's safety
-    // clipper so it can never introduce new clipping).
+    // Master bus: safety clipper, then master gain (attenuation only).
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+    {
+        float* data = buffer.getWritePointer (ch);
+        for (int i = 0; i < buffer.getNumSamples(); ++i)
+            data[i] = Korv::Dsp::softClip (data[i]);
+    }
     buffer.applyGain (masterGain.load());
 
     // Output metering for the UI (plain atomics, no allocation).
@@ -130,8 +141,12 @@ void Korv8AudioProcessor::setStateInformation (const void* data, int sizeInBytes
     // identical (fmLevel = 0, filterEnvAmount = 0, oscLevel = 1).
     if (version < 5)
         DBG ("KORV-8: migrating state version " << version << " to version 5");
+    // Version 5 -> 6 (drum engine): adds the optional drum.* parameters
+    // (per-track mixer + synthesis). Older states load unchanged.
+    if (version < 6)
+        DBG ("KORV-8: migrating state version " << version << " to version 6");
     // Future migrations go here, e.g.:
-    //     if (version < 6) { ...upgrade a version-5 tree to version 6... }
+    //     if (version < 7) { ...upgrade a version-6 tree to version 7... }
     // ----------------------------------------------------------------------
 
     if (version > Korv::currentStateVersion)

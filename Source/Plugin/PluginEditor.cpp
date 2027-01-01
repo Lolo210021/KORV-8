@@ -17,8 +17,9 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     setLookAndFeel (&monoLookAndFeel);
 
     // ---- Top bar -------------------------------------------------------------
-    subtitleLabel.setText ("HYBRID GROOVEBOX  ·  v0.5.0", juce::dontSendNotification);
-    subtitleLabel.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+    subtitleLabel.setText (juce::String ("HYBRID GROOVEBOX  ") + Korv::Theme::middot()
+                               + "  v0.6.0", juce::dontSendNotification);
+    subtitleLabel.setFont (Korv::Theme::uiFont (11.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
 
@@ -26,7 +27,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     addAndMakeVisible (topBarPresetDisplay);
 
     masterLabel.setText ("MASTER", juce::dontSendNotification);
-    masterLabel.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
+    masterLabel.setFont (Korv::Theme::uiFont (10.0f));
     masterLabel.setColour (juce::Label::textColourId, textSecondary);
     masterLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (masterLabel);
@@ -38,9 +39,8 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     addAndMakeVisible (meterL);
     addAndMakeVisible (meterR);
 
-    // ---- Navigation -------------------------------------------------------------
-    const juce::StringArray pageNames { "SYNTH", "DRUMS", "SEQUENCER", "MIXER",
-                                        "FX", "MODULATION", "PERFORMANCE", "PRESETS" };
+    // ---- Navigation (kept minimal: 5 sections, no nested menus) -------------------
+    const juce::StringArray pageNames { "SYNTH", "DRUMS", "SEQUENCER", "FX", "PRESETS" };
     for (int i = 0; i < pageNames.size(); ++i)
     {
         auto* b = navButtons.add (new PixelButton (pageNames[i]));
@@ -176,6 +176,36 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
         currentCategory = "Bass";
     selectCategory (currentCategory);
 
+    // ---- DRUMS page ------------------------------------------------------------------
+    addAndMakeVisible (drumPage);
+    drumPage.addAndMakeVisible (drumTrackPanel);
+    drumPage.addAndMakeVisible (drumSoundPanel);
+    drumPage.addAndMakeVisible (trackSelector);
+    trackSelector.onSelect = [this] (int t) { bindDrumTrack (t); };
+
+    triggerButton.onClick = [this] { processor.triggerDrum (selectedDrumTrack, 1.0f); };
+    drumPage.addAndMakeVisible (triggerButton);
+    drumPage.addAndMakeVisible (drumMuteButton);
+    drumPage.addAndMakeVisible (drumSoloButton);
+    drumPage.addAndMakeVisible (drumTrackMeter);
+
+    drumVolumeKnob.setName ("Volume");
+    drumVolumeKnob.setDefaultValue (0.8);
+    drumPanKnob.setName ("Pan");
+    drumPanKnob.setDefaultValue (0.0);
+    drumPage.addAndMakeVisible (drumVolumeKnob);
+    drumPage.addAndMakeVisible (drumPanKnob);
+    styleLabel (drumVolumeLabel, "VOLUME", drumPage);
+    styleLabel (drumPanLabel, "PAN", drumPage);
+
+    for (size_t i = 0; i < synthKnobs.size(); ++i)
+    {
+        drumPage.addAndMakeVisible (synthKnobs[i]);
+        styleLabel (synthLabels[i], "", drumPage);
+    }
+
+    trackSelector.selectTrack (0); // triggers the initial bindDrumTrack (0)
+
     // ---- Placeholder for not-yet-implemented pages -----------------------------------
     addAndMakeVisible (placeholderPanel);
     addAndMakeVisible (placeholderDisplay);
@@ -199,7 +229,7 @@ void Korv8AudioProcessorEditor::styleLabel (juce::Label& l, const juce::String& 
                                             juce::Component& parent)
 {
     l.setText (text, juce::dontSendNotification);
-    l.setFont (juce::Font (juce::FontOptions (10.0f, juce::Font::bold)));
+    l.setFont (Korv::Theme::uiFont (10.0f));
     l.setColour (juce::Label::textColourId, textSecondary);
     l.setJustificationType (juce::Justification::centred);
     parent.addAndMakeVisible (l);
@@ -376,6 +406,52 @@ void Korv8AudioProcessorEditor::showMessage (const juce::String& title, const ju
 }
 
 //==============================================================================
+// Drum page logic
+//==============================================================================
+
+void Korv8AudioProcessorEditor::bindDrumTrack (int track)
+{
+    selectedDrumTrack = track;
+    const auto& def = Korv::Drums::getTrackDef (track);
+
+    drumTrackPanel.setCaption (juce::String (def.name) + "  " + Korv::Theme::middot()
+                               + "  NOTE " + juce::String (def.midiNote)
+                               + "  " + Korv::Theme::middot() + "  CH 10");
+    drumSoundPanel.setCaption (juce::String (def.name) + " SYNTHESIS");
+
+    // Rebind the 7 synth knob slots to this track's parameter set.
+    for (int i = 0; i < Korv::Drums::maxSynthParamsPerTrack; ++i)
+    {
+        synthAttachments[(size_t) i].reset();
+
+        const bool used = i < def.numSynthParams;
+        synthKnobs[(size_t) i].setVisible (used);
+        synthLabels[(size_t) i].setVisible (used);
+
+        if (used)
+        {
+            const auto& pd = def.synthParams[i];
+            synthLabels[(size_t) i].setText (pd.label, juce::dontSendNotification);
+            synthKnobs[(size_t) i].setName (pd.label);
+            synthKnobs[(size_t) i].setDefaultValue (pd.defaultValue);
+            synthAttachments[(size_t) i] = std::make_unique<SliderAttachment> (
+                processor.parameters, Korv::Drums::parameterId (track, pd.key),
+                synthKnobs[(size_t) i]);
+        }
+    }
+
+    // Mixer controls for the selected track.
+    drumVolumeAttachment = std::make_unique<SliderAttachment> (
+        processor.parameters, Korv::Drums::parameterId (track, "volume"), drumVolumeKnob);
+    drumPanAttachment = std::make_unique<SliderAttachment> (
+        processor.parameters, Korv::Drums::parameterId (track, "pan"), drumPanKnob);
+    drumMuteAttachment = std::make_unique<ButtonAttachment> (
+        processor.parameters, Korv::Drums::parameterId (track, "mute"), drumMuteButton);
+    drumSoloAttachment = std::make_unique<ButtonAttachment> (
+        processor.parameters, Korv::Drums::parameterId (track, "solo"), drumSoloButton);
+}
+
+//==============================================================================
 
 void Korv8AudioProcessorEditor::timerCallback()
 {
@@ -385,9 +461,13 @@ void Korv8AudioProcessorEditor::timerCallback()
     const int voices = processor.getActiveVoiceCount();
 
     statusDisplay.setMainText (bpm > 0.0 ? juce::String (bpm, 1) : "--.-", 3);
-    statusDisplay.setSubText ((bpm > 0.0 ? (playing ? "HOST SYNC · PLAYING" : "HOST SYNC · STOPPED")
-                                         : "NO HOST CLOCK")
-                              + juce::String ("  ·  VOICES ") + juce::String (voices) + "/16");
+
+    const juce::String dot = Korv::Theme::middot();
+    juce::String statusLine = bpm > 0.0
+        ? juce::String ("HOST SYNC ") + dot + (playing ? " PLAYING" : " STOPPED")
+        : juce::String ("NO HOST CLOCK");
+    statusLine += "  " + dot + "  VOICES " + juce::String (voices) + "/16";
+    statusDisplay.setSubText (statusLine);
 
     // Current preset name, always visible (top bar + presets page).
     const auto& presets = processor.getPresetManager();
@@ -399,6 +479,10 @@ void Korv8AudioProcessorEditor::timerCallback()
     // Master output meters (real measured peaks).
     meterL.setLevel (processor.getOutputPeak (0));
     meterR.setLevel (processor.getOutputPeak (1));
+
+    // Drum page feedback (real per-track measured peak).
+    if (drumPage.isVisible())
+        drumTrackMeter.setLevel (processor.getDrumPeak (selectedDrumTrack));
 
     // Synth page feedback.
     const auto& params = processor.parameters;
@@ -423,31 +507,26 @@ void Korv8AudioProcessorEditor::showPage (int index)
     currentPage = index;
 
     const bool isSynth = (index == 0);
-    const bool isPresets = (index == 7);
-    const bool isPlaceholder = ! isSynth && ! isPresets;
+    const bool isDrums = (index == 1);
+    const bool isPresets = (index == 4);
+    const bool isPlaceholder = ! isSynth && ! isDrums && ! isPresets;
 
     synthPage.setVisible (isSynth);
+    drumPage.setVisible (isDrums);
     presetsPage.setVisible (isPresets);
     placeholderPanel.setVisible (isPlaceholder);
     placeholderDisplay.setVisible (isPlaceholder);
 
     if (isPlaceholder)
     {
-        static const char* pageNames[] = {
-            "", "DRUMS", "SEQUENCER", "MIXER", "FX", "MODULATION", "PERFORMANCE", ""
-        };
-        static const char* pagePhases[] = {
-            "",
-            "DRUM ENGINE · 8 TRACKS · IN DEVELOPMENT",
+        static const char* pageNames[] = { "", "", "SEQUENCER", "FX", "" };
+        static const char* pagePhases[] = { "", "",
             "STEP SEQUENCER · P-LOCKS · IN DEVELOPMENT",
-            "MIXER · 9 CHANNELS · IN DEVELOPMENT",
             "EFFECTS · DELAY/REVERB/DISTORTION · IN DEVELOPMENT",
-            "MODULATION MATRIX · LFOs · IN DEVELOPMENT",
-            "PERFORMANCE MACROS · SONG MODE · IN DEVELOPMENT",
             ""
         };
         placeholderDisplay.setMainText (pageNames[index], 4);
-        placeholderDisplay.setSubText (pagePhases[index]);
+        placeholderDisplay.setSubText (juce::String::fromUTF8 (pagePhases[index]));
     }
 
     for (int i = 0; i < navButtons.size(); ++i)
@@ -508,9 +587,65 @@ void Korv8AudioProcessorEditor::resized()
     // ---- Content -----------------------------------------------------------------------
     auto content = area.reduced (14);
     synthPage.setBounds (content);
+    drumPage.setBounds (content);
     presetsPage.setBounds (content);
     placeholderPanel.setBounds (content);
     placeholderDisplay.setBounds (content.reduced (40, 120));
+
+    // ---- DRUMS page layout ------------------------------------------------------------
+    {
+        auto r = drumPage.getLocalBounds();
+        trackSelector.setBounds (r.removeFromTop (52));
+        r.removeFromTop (12);
+
+        auto left = r.removeFromLeft (340);
+        r.removeFromLeft (12);
+        drumTrackPanel.setBounds (left);
+        drumSoundPanel.setBounds (r);
+
+        // Left panel: trigger, meter, volume/pan, mute/solo.
+        {
+            auto lp = left.reduced (12);
+            lp.removeFromTop (26); // caption
+            triggerButton.setBounds (lp.removeFromTop (42).reduced (0, 2));
+            lp.removeFromTop (10);
+            drumTrackMeter.setBounds (lp.removeFromTop (22));
+            lp.removeFromTop (16);
+
+            auto knobsRow = lp.removeFromTop (150);
+            const int cw = knobsRow.getWidth() / 2;
+            auto c1 = knobsRow.removeFromLeft (cw);
+            drumVolumeLabel.setBounds (c1.removeFromTop (14));
+            drumVolumeKnob.setBounds (c1.reduced (2, 1));
+            drumPanLabel.setBounds (knobsRow.removeFromTop (14));
+            drumPanKnob.setBounds (knobsRow.reduced (2, 1));
+
+            lp.removeFromTop (12);
+            auto btnRow = lp.removeFromTop (34);
+            drumMuteButton.setBounds (btnRow.removeFromLeft (btnRow.getWidth() / 2).reduced (2, 0));
+            drumSoloButton.setBounds (btnRow.reduced (2, 0));
+        }
+
+        // Right panel: up to 7 synth parameter knobs in 2 rows (4 + 3).
+        {
+            auto sp = r.reduced (12);
+            sp.removeFromTop (26); // caption
+            constexpr int gap = 10;
+            const int slotW = (sp.getWidth() - 3 * gap) / 4;
+            const int rowH = (sp.getHeight() - gap) / 2;
+
+            for (int i = 0; i < Korv::Drums::maxSynthParamsPerTrack; ++i)
+            {
+                const int row = i / 4;
+                const int col = i % 4;
+                auto cell = juce::Rectangle<int> (sp.getX() + col * (slotW + gap),
+                                                  sp.getY() + row * (rowH + gap),
+                                                  slotW, rowH);
+                synthLabels[(size_t) i].setBounds (cell.removeFromTop (14));
+                synthKnobs[(size_t) i].setBounds (cell.reduced (2, 1));
+            }
+        }
+    }
 
     // ---- SYNTH page layout ----------------------------------------------------------------
     {

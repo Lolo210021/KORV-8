@@ -521,6 +521,37 @@ int main()
         {
             check (false, "PRESETS nav button found");
         }
+
+        // Switch to the DRUMS page via its nav button and render it too.
+        if (auto* drumsNav = findBtn (editor.get(), "DRUMS"))
+        {
+            drumsNav->triggerClick();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+
+            juce::Image img3 (juce::Image::RGB, 1280, 760, true);
+            {
+                juce::Graphics g3 (img3);
+                editor->paintEntireComponent (g3, false);
+            }
+
+            int drumPageLit = 0;
+            for (int y = 130; y < 690; ++y)
+                for (int x = 0; x < 1280; x += 2)
+                    if (img3.getPixelAt (x, y).getRed() > 60)
+                        ++drumPageLit;
+            check (drumPageLit > 2000, "DRUMS page renders (lit pixels: "
+                                        + juce::String (drumPageLit) + ")");
+
+            juce::File out3 ("/tmp/korv_drums_render.png");
+            out3.deleteFile();
+            juce::FileOutputStream stream3 (out3);
+            check (stream3.openedOk() && fmt.writeImageToStream (img3, stream3),
+                   "DRUMS page render saved to /tmp/korv_drums_render.png");
+        }
+        else
+        {
+            check (false, "DRUMS nav button found");
+        }
     }
 
     // ---- 12. End-to-end UI interaction ---------------------------------------------------
@@ -780,6 +811,158 @@ int main()
                                    + juce::String (withEnv, 2) + ")");
             check (withoutEnv < 1.3f, "no filter envelope: steady brightness (ratio "
                                       + juce::String (withoutEnv, 2) + ")");
+        }
+    }
+
+    // ---- 15. Drum engine -------------------------------------------------------------
+    std::cout << "\n-- Drum engine\n";
+    {
+        auto makeDrumProc = []
+        {
+            auto proc = std::make_unique<Korv8AudioProcessor>();
+            proc->prepareToPlay (44100.0, 512);
+            // Silence the synth so only drums are measured.
+            setParamValue (*proc, Korv::ParamIDs::oscLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::fmLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::subLevel, 0.0f);
+            setParamValue (*proc, Korv::ParamIDs::noiseLevel, 0.0f);
+            return proc;
+        };
+
+        // Renders numBlocks and counts positive-going zero crossings of
+        // channel 0 within [startBlock, endBlock).
+        auto renderCrossings = [] (Korv8AudioProcessor& proc, juce::MidiBuffer& midi,
+                                   int startBlock, int endBlock, float& peakOut, bool& finiteOut)
+        {
+            juce::AudioBuffer<float> buf (2, 512);
+            int crossings = 0;
+            float prev = 0.0f;
+            peakOut = 0.0f;
+            finiteOut = true;
+
+            for (int b = 0; b < endBlock; ++b)
+            {
+                buf.clear();
+                proc.processBlock (buf, midi);
+                midi.clear();
+
+                for (int i = 0; i < buf.getNumSamples(); ++i)
+                {
+                    const float s = buf.getSample (0, i);
+                    if (! std::isfinite (s)) finiteOut = false;
+                    peakOut = juce::jmax (peakOut, std::abs (s));
+                    if (b >= startBlock && prev <= 0.0f && s > 0.0f)
+                        ++crossings;
+                    prev = s;
+                }
+            }
+            return crossings;
+        };
+
+        // 1. Every track renders audible, finite output from its MIDI note (ch 10).
+        for (int t = 0; t < Korv::Drums::numTracks; ++t)
+        {
+            auto proc = makeDrumProc();
+            juce::MidiBuffer midi;
+            midi.addEvent (juce::MidiMessage::noteOn (10, Korv::Drums::getTrackDef (t).midiNote, 0.9f), 0);
+
+            float peak = 0.0f; bool finite = true;
+            renderCrossings (*proc, midi, 0, 30, peak, finite);
+            check (finite && peak > 0.005f,
+                   "drum track audible via MIDI ch10: " + juce::String (Korv::Drums::getTrackDef (t).name)
+                   + " (peak " + juce::String (peak, 3) + ")");
+        }
+
+        // 2. UI trigger path (SPSC FIFO) produces sound.
+        {
+            auto proc = makeDrumProc();
+            proc->triggerDrum (0, 1.0f);
+            juce::MidiBuffer empty;
+            float peak = 0.0f; bool finite = true;
+            renderCrossings (*proc, empty, 0, 20, peak, finite);
+            check (finite && peak > 0.005f,
+                   "UI trigger FIFO produces kick sound (peak " + juce::String (peak, 3) + ")");
+        }
+
+        // 3. Mute silences the track.
+        {
+            auto proc = makeDrumProc();
+            setParamValue (*proc, Korv::Drums::parameterId (0, "mute"), 1.0f);
+            proc->triggerDrum (0, 1.0f);
+            juce::MidiBuffer empty;
+            float peak = 0.0f; bool finite = true;
+            renderCrossings (*proc, empty, 0, 20, peak, finite);
+            check (peak < 1.0e-6f, "muted kick track is silent (peak " + juce::String (peak, 6) + ")");
+        }
+
+        // 4. Channel-1 notes never trigger drums (synth/drum channel split).
+        {
+            auto proc = makeDrumProc();
+            juce::MidiBuffer midi;
+            midi.addEvent (juce::MidiMessage::noteOn (1, 36, 0.9f), 0);
+            float peak = 0.0f; bool finite = true;
+            renderCrossings (*proc, midi, 0, 10, peak, finite);
+            check (proc->getDrumPeak (0) == 0.0f,
+                   "channel 1 note 36 does not trigger the kick");
+        }
+
+        // 5. Kick pitch envelope: early crossing rate well above late rate.
+        {
+            auto proc = makeDrumProc();
+            setParamValue (*proc, Korv::Drums::parameterId (0, "decay"), 1.2f);
+            setParamValue (*proc, Korv::Drums::parameterId (0, "pitchDecay"), 0.08f);
+            setParamValue (*proc, Korv::Drums::parameterId (0, "click"), 0.0f);
+            juce::MidiBuffer midi;
+            midi.addEvent (juce::MidiMessage::noteOn (10, 36, 0.9f), 0);
+
+            // Early window: blocks 0-1 (23 ms). Late window: blocks 20-30.
+            float peak = 0.0f; bool finite = true;
+            juce::AudioBuffer<float> buf (2, 512);
+            int earlyCross = 0, lateCross = 0;
+            float prev = 0.0f;
+            for (int b = 0; b < 30; ++b)
+            {
+                buf.clear();
+                proc->processBlock (buf, midi);
+                midi.clear();
+                for (int i = 0; i < buf.getNumSamples(); ++i)
+                {
+                    const float s = buf.getSample (0, i);
+                    if (prev <= 0.0f && s > 0.0f)
+                    {
+                        if (b < 2) ++earlyCross;
+                        else if (b >= 20) ++lateCross;
+                    }
+                    prev = s;
+                }
+            }
+            const float earlyRate = (float) earlyCross / (2.0f * 512.0f);
+            const float lateRate  = (float) lateCross / (10.0f * 512.0f);
+            check (finite && earlyRate > lateRate * 1.5f,
+                   "kick pitch envelope falls (crossing rate "
+                   + juce::String (earlyRate * 44100.0f, 1) + " Hz -> "
+                   + juce::String (lateRate * 44100.0f, 1) + " Hz)");
+        }
+
+        // 6. Kick pitch parameter audibly changes the tone.
+        {
+            auto countFor = [&] (float pitch)
+            {
+                auto proc = makeDrumProc();
+                setParamValue (*proc, Korv::Drums::parameterId (0, "pitch"), pitch);
+                setParamValue (*proc, Korv::Drums::parameterId (0, "punch"), 1.0f);
+                setParamValue (*proc, Korv::Drums::parameterId (0, "click"), 0.0f);
+                setParamValue (*proc, Korv::Drums::parameterId (0, "decay"), 1.0f);
+                juce::MidiBuffer midi;
+                midi.addEvent (juce::MidiMessage::noteOn (10, 36, 0.9f), 0);
+                float peak = 0.0f; bool finite = true;
+                return renderCrossings (*proc, midi, 4, 20, peak, finite);
+            };
+            const int low = countFor (35.0f);
+            const int high = countFor (120.0f);
+            check (high > low * 3 / 2,
+                   "kick pitch parameter changes tone (crossings " + juce::String (low)
+                   + " -> " + juce::String (high) + ")");
         }
     }
 

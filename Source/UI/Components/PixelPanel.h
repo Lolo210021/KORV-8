@@ -17,11 +17,17 @@ public:
     explicit PixelPanel (const juce::String& title)
     {
         caption.setText (title.toUpperCase(), juce::dontSendNotification);
-        caption.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+        caption.setFont (Theme::uiFont (11.0f));
         caption.setColour (juce::Label::textColourId, Theme::textSecondary);
         caption.setJustificationType (juce::Justification::left);
         addAndMakeVisible (caption);
         setInterceptsMouseClicks (false, false);
+    }
+
+    /** Updates the panel caption (e.g. show the selected drum track name). */
+    void setCaption (const juce::String& title)
+    {
+        caption.setText (title.toUpperCase(), juce::dontSendNotification);
     }
 
     void paint (juce::Graphics& g) override

@@ -1,5 +1,6 @@
 #include "SynthEngine.h"
 #include "Core/Parameters.h"
+#include "Core/DspUtils.h"
 
 namespace Korv
 {
@@ -27,19 +28,6 @@ namespace
             return t * t + t + t + 1.0f;
         }
         return 0.0f;
-    }
-
-    /** Soft-knee safety clipper, perfectly transparent below the knee.
-        Prevents accidental digital clipping when many voices sum up;
-        the mixer phase will replace this with proper gain staging. */
-    float softClip (float x) noexcept
-    {
-        constexpr float knee = 0.8f;
-        const float a = std::abs (x);
-        if (a <= knee)
-            return x;
-        const float compressed = knee + (1.0f - knee) * std::tanh ((a - knee) / (1.0f - knee));
-        return x < 0.0f ? -compressed : compressed;
     }
 }
 
@@ -484,14 +472,6 @@ void SynthEngine::renderBlock (juce::AudioBuffer<float>& buffer, const juce::Mid
 
     if (pos < numSamples)
         renderRange (buffer, pos, numSamples - pos);
-
-    // Master safety clipper (transparent below 0.8, see DSP_NOTES.md).
-    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
-    {
-        float* data = buffer.getWritePointer (ch);
-        for (int i = 0; i < numSamples; ++i)
-            data[i] = softClip (data[i]);
-    }
 }
 
 void SynthEngine::renderRange (juce::AudioBuffer<float>& buffer, int start, int count)
@@ -505,6 +485,10 @@ void SynthEngine::renderRange (juce::AudioBuffer<float>& buffer, int start, int 
 
 void SynthEngine::handleMessage (const juce::MidiMessage& m)
 {
+    // Drum notes live on MIDI channel 10 and are handled by the DrumEngine.
+    if (m.getChannel() == 10)
+        return;
+
     if (m.isNoteOn (true))
     {
         const int note = m.getNoteNumber();

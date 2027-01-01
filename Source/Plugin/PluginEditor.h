@@ -3,6 +3,7 @@
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
 #include "Core/PresetManager.h"
+#include "Drums/DrumParams.h"
 #include "UI/Theme.h"
 #include "UI/PixelFont.h"
 #include "UI/MonoLookAndFeel.h"
@@ -48,6 +49,9 @@ private:
     void deleteSelectedPreset();
     void showMessage (const juce::String& title, const juce::String& message);
 
+    // ---- Drum page helpers ------------------------------------------------------
+    void bindDrumTrack (int track);
+
     Korv8AudioProcessor& processor;
 
     using PixelButton = Korv::UI::PixelButton;
@@ -58,6 +62,8 @@ private:
     using PixelMeter = Korv::UI::PixelMeter;
     using PixelPanel = Korv::UI::PixelPanel;
     using PixelWaveform = Korv::UI::PixelWaveform;
+    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
+    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
 
     // Declared first: outlives every component that references it.
     Korv::UI::MonoLookAndFeel monoLookAndFeel;
@@ -149,8 +155,7 @@ private:
 
             g.setColour (rowIsSelected ? activeInvert
                                        : (e->isFactory ? textSecondary : textPrimary));
-            g.setFont (juce::Font (juce::FontOptions (13.0f,
-                        rowIsSelected ? juce::Font::bold : juce::Font::plain)));
+            g.setFont (Korv::Theme::uiFont (13.0f, rowIsSelected));
             g.drawText (e->name, 24, 0, width - 28, height,
                         juce::Justification::centredLeft, true);
         }
@@ -180,11 +185,31 @@ private:
     juce::String currentCategory { "Bass" };
     bool suppressPresetLoad = false;
 
+    // ---- DRUMS page ---------------------------------------------------------------
+    juce::Component drumPage;
+    PixelPanel drumTrackPanel { "Track" };
+    PixelPanel drumSoundPanel { "Sound" };
+    Korv::UI::PixelTrackSelector trackSelector { Korv::Drums::numTracks,
+        juce::StringArray { "KICK", "SNARE", "CLAP", "HAT-C", "HAT-O", "PERC-A", "PERC-B", "FLEX" } };
+    PixelButton triggerButton { "TRIGGER" };
+    PixelButton drumMuteButton { "MUTE" }, drumSoloButton { "SOLO" };
+    PixelKnob drumVolumeKnob, drumPanKnob;
+    juce::Label drumVolumeLabel, drumPanLabel;
+    PixelMeter drumTrackMeter { false, 24 };
+
+    std::array<PixelKnob, Korv::Drums::maxSynthParamsPerTrack> synthKnobs;
+    std::array<juce::Label, Korv::Drums::maxSynthParamsPerTrack> synthLabels;
+
+    int selectedDrumTrack = 0;
+
+    std::array<std::unique_ptr<SliderAttachment>, Korv::Drums::maxSynthParamsPerTrack> synthAttachments;
+    std::unique_ptr<SliderAttachment> drumVolumeAttachment, drumPanAttachment;
+    std::unique_ptr<ButtonAttachment> drumMuteAttachment, drumSoloAttachment;
+
     // ---- Placeholder for not-yet-implemented pages ------------------------------
     PixelPanel placeholderPanel { "Module" };
     PixelDisplay placeholderDisplay;
 
-    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
     std::unique_ptr<SliderAttachment> masterAttachment;
     std::unique_ptr<SliderAttachment> oscLevelAttachment;
     std::unique_ptr<SliderAttachment> subAttachment, noiseAttachment, glideAttachment;

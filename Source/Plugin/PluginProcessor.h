@@ -3,6 +3,8 @@
 #include <JuceHeader.h>
 #include "Audio/SynthEngine.h"
 #include "Core/PresetManager.h"
+#include "Core/DspUtils.h"
+#include "Drums/DrumEngine.h"
 
 class Korv8AudioProcessor final : public juce::AudioProcessor
 {
@@ -49,9 +51,16 @@ public:
 
     Korv::PresetManager& getPresetManager() noexcept { return presetManager; }
 
+    /** UI drum audition trigger (message thread, lock-free queue). */
+    void triggerDrum (int track, float velocity) { drumEngine.pushTrigger (track, velocity); }
+
+    /** Per-track drum peak of the last block (0..1), for UI meters. */
+    float getDrumPeak (int track) const { return drumEngine.getTrackPeak (track); }
+
 private:
     Korv::SynthEngine engine;
     Korv::PresetManager presetManager;
+    Korv::Drums::DrumEngine drumEngine;
 
     std::atomic<float>& masterGain; // bound to the APVTS raw value in the ctor
     std::atomic<float> peakL { 0.0f }, peakR { 0.0f };
