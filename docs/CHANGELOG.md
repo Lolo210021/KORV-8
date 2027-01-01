@@ -1,5 +1,39 @@
 # KORV-8 — Changelog
 
+## [0.15.0] — Unified console, individual drum sounds, DMG release (2027-01-09)
+
+### Unified header console
+- Everything that was in the separate top bar now lives in ONE hardware
+  console together with the engine screen (ANALOG + FM): logo, engine
+  display, preset display, BPM -/+ buttons, PLAY/STOP, pattern selection,
+  PRESETS button, SYNTH/SEQUENCEUR selector and master section.
+- DRUMS page renamed **SEQUENCEUR**.
+
+### Individual drum sounds (kits removed)
+- The 7 kit presets are gone. Each track has a **SOUND >** button on the
+  SEQUENCEUR page that cycles through that track's factory one-shots and
+  loads them directly (verified by UI test).
+- 17 drum one-shots: 5 kicks (Deep/Punch/Rolling/Minimal/Distorted),
+  2 snares, 2 claps, 3 hats, 3 toms/percs, 2 tribal flex sounds.
+- Factory library: 58 presets, all distinct and render-tested.
+
+### Drum DSP (groove techno research applied)
+- PERC-A and PERC-B now have a **pitch envelope** (PUNCH + PITCH DEC
+  params, new parameter IDs, old states keep defaults) so they play
+  tuned, punchy techno toms — verified: attack 689 Hz falling to 198 Hz.
+- Clap default decay shortened 0.25 s -> 0.12 s; new Short/Tight Clap
+  one-shots. Research: docs/research/groovy-techno.md (Yanamaste,
+  ÜBERKIKZ; "future606" not identifiable, general groove principles used).
+
+### Logo, icon & DMG
+- New pixel logo assets: Assets/Logo.png, Assets/icon.icns (standalone
+  app icon injected post-build), Assets/dmg_artwork.png.
+- **KORV-8.dmg** (5.2 MB) published as GitHub release **v0.15.0**:
+  contains the signed standalone app, an Applications symlink and the
+  custom artwork. Known limitation: this macOS/Finder version refuses
+  `set background picture` (-10006), so the artwork ships as a file in
+  the DMG window instead of a Finder background.
+
 ## [0.14.1] — Dark grey palette restored (2027-01-09)
 
 User feedback: strict pure black & white was too harsh. Restored the

@@ -206,41 +206,47 @@ float DrumVoice::renderSample() noexcept
             return (metal + noise) * env * 0.5f;
         }
 
-        case PercA: // FM percussion
+        case PercA: // FM percussion / tuned tom (pitch envelope like a kick)
         {
             if (! attackDone) { env += cacheAttackRate; if (env >= 1.0f) { env = 1.0f; attackDone = true; } }
             else env *= cacheDecayCoeff;
             fmEnv *= cacheFmEnvCoeff;
             if (attackDone && env < 0.0001f) done = true;
 
+            pitchEnv *= cachePitchDecayCoeff;
+            const float freq = cachePitch * (1.0f + cachePunch * pitchEnv);
+
             const float modOut = std::sin (twoPi * phase2);
-            phase2 += cachePitch * cacheFmRatio / sampleRate;
+            phase2 += freq * cacheFmRatio / sampleRate;
             if (phase2 >= 1.0) phase2 -= std::floor (phase2);
 
             const float carrier = std::sin (twoPi * phase1 + cacheFmAmount * fmEnv * modOut);
-            phase1 += cachePitch / sampleRate;
+            phase1 += freq / sampleRate;
             if (phase1 >= 1.0) phase1 -= 1.0;
 
             return carrier * env;
         }
 
-        case PercB: // tuned metallic
+        case PercB: // tuned metallic / tom (pitch envelope like a kick)
         {
             if (! attackDone) { env += cacheAttackRate; if (env >= 1.0f) { env = 1.0f; attackDone = true; } }
             else env *= cacheDecayCoeff;
             if (attackDone && env < 0.0001f) done = true;
 
+            pitchEnv *= cachePitchDecayCoeff;
+            const float freq = cachePitch * (1.0f + cachePunch * pitchEnv);
+
             float metal = 0.0f;
             for (int k = 0; k < 4; ++k)
             {
-                metalPhases[k] += cachePitch * bellRatios[k] / sampleRate;
+                metalPhases[k] += freq * bellRatios[k] / sampleRate;
                 if (metalPhases[k] >= 1.0) metalPhases[k] -= 1.0;
                 metal += std::sin (twoPi * metalPhases[k]) < 0.0 ? -1.0f : 1.0f;
             }
             metal *= cacheMetallic / 4.0f;
 
             const float tone = std::sin (twoPi * phase1) * (1.0f - cacheMetallic);
-            phase1 += cachePitch / sampleRate;
+            phase1 += freq / sampleRate;
             if (phase1 >= 1.0) phase1 -= 1.0;
 
             return (metal + tone) * env * 0.6f;

@@ -538,7 +538,7 @@ int main()
         }
 
         // Switch to the DRUMS page via its nav button and render it too.
-        if (auto* drumsNav = findBtn (editor.get(), "DRUMS"))
+        if (auto* drumsNav = findBtn (editor.get(), "SEQUENCEUR"))
         {
             drumsNav->triggerClick();
             juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
@@ -649,6 +649,34 @@ int main()
         {
             check (false, "tempo - button found in the editor component tree");
         }
+
+        // SEQUENCEUR page + individual sound choice (SOUND > button).
+        if (auto* seqNav = findButton (editor.get(), "SEQUENCEUR"))
+        {
+            seqNav->triggerClick();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+
+            if (auto* soundBtn = findButton (editor.get(), "SOUND >"))
+            {
+                const auto nameBefore = proc.getPresetManager().getCurrentPresetName();
+                const float pitchBefore = getParam (proc, Korv::Drums::parameterId (0, "pitch"));
+                soundBtn->triggerClick();
+                juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+                const float pitchAfter = getParam (proc, Korv::Drums::parameterId (0, "pitch"));
+                check (proc.getPresetManager().getCurrentPresetName() != nameBefore
+                           || std::abs (pitchAfter - pitchBefore) > 0.01f,
+                       "SOUND > button loads the next individual track sound ("
+                       + proc.getPresetManager().getCurrentPresetName() + ")");
+            }
+            else
+            {
+                check (false, "SOUND > button found on the SEQUENCEUR page");
+            }
+        }
+        else
+        {
+            check (false, "SEQUENCEUR nav button found in the editor component tree");
+        }
     }
 
     // ---- 13. Preset system -------------------------------------------------------------
@@ -716,6 +744,35 @@ int main()
         check (uniqueSigs.size() == factoryCount,
                "all factory presets are distinct (" + juce::String (uniqueSigs.size())
                + "/" + juce::String (factoryCount) + ")");
+
+        // v0.15.0: kits removed — each track offers individual one-shot sounds.
+        bool anyKit = false;
+        for (int i = 0; i < factoryCount; ++i)
+        {
+            Korv::PresetEntry e;
+            juce::String values;
+            Korv::PresetManager::getFactoryPreset (i, e, values);
+            if (e.name.contains ("Kit"))
+                anyKit = true;
+        }
+        check (! anyKit, "kit presets removed (individual track sounds instead)");
+
+        for (int t = 0; t < Korv::Drums::numTracks; ++t)
+        {
+            const juce::String prefix = "drum."
+                + juce::String (Korv::Drums::getTrackDef (t).key) + ".";
+            bool found = false;
+            for (int i = 0; i < factoryCount; ++i)
+            {
+                Korv::PresetEntry e;
+                juce::String values;
+                Korv::PresetManager::getFactoryPreset (i, e, values);
+                if (e.category == "Drums" && values.contains (prefix))
+                    found = true;
+            }
+            check (found, "individual one-shot available for track: "
+                          + juce::String (Korv::Drums::getTrackDef (t).key));
+        }
 
         // User preset round-trip: save -> list -> load restores -> delete.
         juce::String error;
@@ -990,6 +1047,45 @@ int main()
             const float lateRate  = (float) lateCross / (10.0f * 512.0f);
             check (finite && earlyRate > lateRate * 1.5f,
                    "kick pitch envelope falls (crossing rate "
+                   + juce::String (earlyRate * 44100.0f, 1) + " Hz -> "
+                   + juce::String (lateRate * 44100.0f, 1) + " Hz)");
+        }
+
+        // 5b. Tuned tom (PERC-A): pitch envelope gives a punchy techno attack.
+        {
+            auto proc = makeDrumProc();
+            setParamValue (*proc, Korv::Drums::parameterId (5, "pitch"), 200.0f);
+            setParamValue (*proc, Korv::Drums::parameterId (5, "punch"), 3.0f);
+            setParamValue (*proc, Korv::Drums::parameterId (5, "pitchDecay"), 0.05f);
+            setParamValue (*proc, Korv::Drums::parameterId (5, "fmAmount"), 0.0f);
+            setParamValue (*proc, Korv::Drums::parameterId (5, "decay"), 1.0f);
+            juce::MidiBuffer midi;
+            midi.addEvent (juce::MidiMessage::noteOn (10, 45, 0.9f), 0);
+
+            float peak = 0.0f; bool finite = true;
+            juce::AudioBuffer<float> buf (2, 512);
+            int earlyCross = 0, lateCross = 0;
+            float prev = 0.0f;
+            for (int b = 0; b < 30; ++b)
+            {
+                buf.clear();
+                proc->processBlock (buf, midi);
+                midi.clear();
+                for (int i = 0; i < buf.getNumSamples(); ++i)
+                {
+                    const float smp = buf.getSample (0, i);
+                    if (prev <= 0.0f && smp > 0.0f)
+                    {
+                        if (b < 2) ++earlyCross;
+                        else if (b >= 20) ++lateCross;
+                    }
+                    prev = smp;
+                }
+            }
+            const float earlyRate = (float) earlyCross / (2.0f * 512.0f);
+            const float lateRate  = (float) lateCross / (10.0f * 512.0f);
+            check (finite && earlyRate > lateRate * 1.5f,
+                   "tom pitch envelope falls (crossing rate "
                    + juce::String (earlyRate * 44100.0f, 1) + " Hz -> "
                    + juce::String (lateRate * 44100.0f, 1) + " Hz)");
         }

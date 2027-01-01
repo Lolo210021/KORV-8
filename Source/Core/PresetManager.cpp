@@ -122,80 +122,44 @@ namespace
         { "Warehouse Lead", "Hardgroove",
           "waveform=0,oscLevel=0.5,osc2Wave=1,osc2Fine=18,osc2Level=0.4,osc3Wave=0,osc3Fine=-18,osc3Level=0.4,cutoff=4500,resonance=3,filterEnvAmount=0.5,filterEnvDecay=0.12,filterDrive=0.35,attack=0.003,decay=0.25,sustain=0.5,release=0.3,volume=0.75" },
 
-        // ---- Drum kits (all 8 tracks configured) ---------------------------------
-        { "Hardgroove Kit", "Drums",
-          "drum.kick.pitch=66,drum.kick.punch=2.4,drum.kick.pitchDecay=0.025,drum.kick.decay=0.18,drum.kick.click=0.35,drum.kick.drive=0.35,drum.kick.tone=3500,drum.kick.volume=0.9,"
-          "drum.snare.pitch=190,drum.snare.noise=0.75,drum.snare.decay=0.18,drum.snare.tone=3500,drum.snare.drive=0.35,drum.snare.volume=0.75,"
-          "drum.clap.bursts=3,drum.clap.spread=14,drum.clap.decay=0.2,drum.clap.tone=1800,drum.clap.drive=0.3,drum.clap.volume=0.7,"
-          "drum.hatc.pitch=420,drum.hatc.decay=0.05,drum.hatc.tone=8000,drum.hatc.metallic=0.7,drum.hatc.noise=0.35,drum.hatc.drive=0.15,drum.hatc.volume=0.55,"
-          "drum.hato.pitch=400,drum.hato.decay=0.35,drum.hato.tone=7500,drum.hato.metallic=0.65,drum.hato.noise=0.4,drum.hato.drive=0.1,drum.hato.volume=0.5,"
-          "drum.perca.pitch=240,drum.perca.decay=0.22,drum.perca.fmAmount=4,drum.perca.fmRatio=2.5,drum.perca.tone=3500,drum.perca.drive=0.3,drum.perca.volume=0.6,"
-          "drum.percb.pitch=360,drum.percb.decay=0.4,drum.percb.metallic=0.75,drum.percb.tone=5500,drum.percb.drive=0.25,drum.percb.volume=0.55,"
-          "drum.flex.pitch=120,drum.flex.decay=0.4,drum.flex.waveform=2,drum.flex.noise=0.15,drum.flex.tone=2500,drum.flex.drive=0.3,drum.flex.volume=0.6" },
-        { "Deep Techno Kit", "Drums",
-          "drum.kick.pitch=56,drum.kick.punch=1.6,drum.kick.pitchDecay=0.05,drum.kick.decay=0.25,drum.kick.click=0.15,drum.kick.drive=0.2,drum.kick.tone=2400,drum.kick.volume=0.92,"
-          "drum.snare.pitch=170,drum.snare.noise=0.6,drum.snare.decay=0.3,drum.snare.tone=2500,drum.snare.drive=0.15,drum.snare.volume=0.6,drum.snare.pan=0.05,"
-          "drum.clap.bursts=2,drum.clap.spread=18,drum.clap.decay=0.35,drum.clap.tone=1200,drum.clap.drive=0.1,drum.clap.volume=0.55,drum.clap.pan=-0.1,"
-          "drum.hatc.pitch=380,drum.hatc.decay=0.07,drum.hatc.tone=6000,drum.hatc.metallic=0.5,drum.hatc.noise=0.5,drum.hatc.drive=0.05,drum.hatc.volume=0.45,drum.hatc.pan=0.15,"
-          "drum.hato.pitch=360,drum.hato.decay=0.7,drum.hato.tone=5500,drum.hato.metallic=0.55,drum.hato.noise=0.45,drum.hato.drive=0.05,drum.hato.volume=0.4,drum.hato.pan=0.2,"
-          "drum.perca.pitch=180,drum.perca.decay=0.35,drum.perca.fmAmount=2,drum.perca.fmRatio=1.5,drum.perca.tone=2200,drum.perca.drive=0.15,drum.perca.volume=0.5,drum.perca.pan=-0.25,"
-          "drum.percb.pitch=280,drum.percb.decay=0.6,drum.percb.metallic=0.6,drum.percb.tone=4000,drum.percb.drive=0.1,drum.percb.volume=0.45,drum.percb.pan=0.3,"
-          "drum.flex.pitch=95,drum.flex.decay=0.6,drum.flex.waveform=0,drum.flex.noise=0.25,drum.flex.tone=1500,drum.flex.drive=0.1,drum.flex.volume=0.5" },
-        { "Industrial Kit", "Drums",
-          "drum.kick.pitch=68,drum.kick.punch=3.0,drum.kick.pitchDecay=0.02,drum.kick.decay=0.2,drum.kick.click=0.45,drum.kick.drive=0.7,drum.kick.tone=4500,drum.kick.volume=0.85,"
-          "drum.snare.pitch=210,drum.snare.noise=0.9,drum.snare.decay=0.22,drum.snare.tone=5000,drum.snare.drive=0.7,drum.snare.volume=0.7,"
-          "drum.clap.bursts=4,drum.clap.spread=9,drum.clap.decay=0.15,drum.clap.tone=2500,drum.clap.drive=0.6,drum.clap.volume=0.65,"
-          "drum.hatc.pitch=500,drum.hatc.decay=0.04,drum.hatc.tone=10000,drum.hatc.metallic=0.85,drum.hatc.noise=0.3,drum.hatc.drive=0.4,drum.hatc.volume=0.5,"
-          "drum.hato.pitch=480,drum.hato.decay=0.25,drum.hato.tone=9500,drum.hato.metallic=0.8,drum.hato.noise=0.35,drum.hato.drive=0.35,drum.hato.volume=0.45,"
-          "drum.perca.pitch=300,drum.perca.decay=0.18,drum.perca.fmAmount=6.5,drum.perca.fmRatio=3.7,drum.perca.tone=5000,drum.perca.drive=0.6,drum.perca.volume=0.55,"
-          "drum.percb.pitch=440,drum.percb.decay=0.3,drum.percb.metallic=0.9,drum.percb.tone=7000,drum.percb.drive=0.5,drum.percb.volume=0.5,"
-          "drum.flex.pitch=150,drum.flex.decay=0.25,drum.flex.waveform=3,drum.flex.noise=0.5,drum.flex.tone=3500,drum.flex.drive=0.7,drum.flex.volume=0.55" },
-        { "808 Kit", "Drums",
-          "drum.kick.pitch=55,drum.kick.punch=2.2,drum.kick.pitchDecay=0.05,drum.kick.decay=0.3,drum.kick.click=0.15,drum.kick.drive=0.2,drum.kick.tone=2400,drum.kick.volume=0.9,"
-          "drum.snare.pitch=185,drum.snare.noise=0.8,drum.snare.decay=0.25,drum.snare.tone=3000,drum.snare.drive=0.25,drum.snare.volume=0.7,"
-          "drum.clap.bursts=3,drum.clap.spread=12,drum.clap.decay=0.22,drum.clap.tone=1500,drum.clap.drive=0.2,drum.clap.volume=0.65,"
-          "drum.hatc.pitch=400,drum.hatc.decay=0.06,drum.hatc.tone=8000,drum.hatc.metallic=0.85,drum.hatc.noise=0.25,drum.hatc.drive=0.1,drum.hatc.volume=0.5,"
-          "drum.hato.pitch=380,drum.hato.decay=0.4,drum.hato.tone=7500,drum.hato.metallic=0.85,drum.hato.noise=0.3,drum.hato.drive=0.1,drum.hato.volume=0.45,"
-          "drum.perca.pitch=200,drum.perca.decay=0.3,drum.perca.fmAmount=2,drum.perca.fmRatio=1.5,drum.perca.tone=2000,drum.perca.drive=0.15,drum.perca.volume=0.5,"
-          "drum.percb.pitch=320,drum.percb.decay=0.5,drum.percb.metallic=0.7,drum.percb.tone=4500,drum.percb.drive=0.15,drum.percb.volume=0.5,"
-          "drum.flex.pitch=110,drum.flex.decay=0.4,drum.flex.waveform=0,drum.flex.noise=0.2,drum.flex.tone=1800,drum.flex.drive=0.15,drum.flex.volume=0.5" },
-        { "909 Kit", "Drums",
-          "drum.kick.pitch=65,drum.kick.punch=2.6,drum.kick.pitchDecay=0.025,drum.kick.decay=0.2,drum.kick.click=0.35,drum.kick.drive=0.35,drum.kick.tone=3500,drum.kick.volume=0.9,"
-          "drum.snare.pitch=200,drum.snare.noise=0.7,drum.snare.decay=0.15,drum.snare.tone=4000,drum.snare.drive=0.3,drum.snare.volume=0.72,"
-          "drum.clap.bursts=3,drum.clap.spread=10,drum.clap.decay=0.18,drum.clap.tone=1800,drum.clap.drive=0.25,drum.clap.volume=0.65,"
-          "drum.hatc.pitch=450,drum.hatc.decay=0.04,drum.hatc.tone=9000,drum.hatc.metallic=0.8,drum.hatc.noise=0.3,drum.hatc.drive=0.15,drum.hatc.volume=0.5,"
-          "drum.hato.pitch=430,drum.hato.decay=0.3,drum.hato.tone=8500,drum.hato.metallic=0.8,drum.hato.noise=0.35,drum.hato.drive=0.1,drum.hato.volume=0.45,"
-          "drum.perca.pitch=260,drum.perca.decay=0.18,drum.perca.fmAmount=4,drum.perca.fmRatio=2.5,drum.perca.tone=3500,drum.perca.drive=0.25,drum.perca.volume=0.55,"
-          "drum.percb.pitch=420,drum.percb.decay=0.3,drum.percb.metallic=0.8,drum.percb.tone=6000,drum.percb.drive=0.2,drum.percb.volume=0.5,"
-          "drum.flex.pitch=130,drum.flex.decay=0.3,drum.flex.waveform=2,drum.flex.noise=0.15,drum.flex.tone=2500,drum.flex.drive=0.2,drum.flex.volume=0.5" },
-        { "Groovy Funky Kit", "Drums",
-          "drum.kick.pitch=62,drum.kick.punch=2.0,drum.kick.pitchDecay=0.03,drum.kick.decay=0.16,drum.kick.click=0.3,drum.kick.drive=0.25,drum.kick.tone=3000,drum.kick.volume=0.88,"
-          "drum.snare.pitch=190,drum.snare.noise=0.65,drum.snare.decay=0.14,drum.snare.tone=3500,drum.snare.drive=0.25,drum.snare.volume=0.7,"
-          "drum.clap.bursts=4,drum.clap.spread=16,drum.clap.decay=0.2,drum.clap.tone=1600,drum.clap.drive=0.2,drum.clap.volume=0.6,"
-          "drum.hatc.pitch=420,drum.hatc.decay=0.05,drum.hatc.tone=8500,drum.hatc.metallic=0.65,drum.hatc.noise=0.4,drum.hatc.drive=0.1,drum.hatc.volume=0.5,drum.hatc.pan=0.1,"
-          "drum.hato.pitch=400,drum.hato.decay=0.35,drum.hato.tone=8000,drum.hato.metallic=0.65,drum.hato.noise=0.4,drum.hato.drive=0.1,drum.hato.volume=0.45,drum.hato.pan=0.15,"
-          "drum.perca.pitch=230,drum.perca.decay=0.2,drum.perca.fmAmount=3.5,drum.perca.fmRatio=2,drum.perca.tone=3000,drum.perca.drive=0.2,drum.perca.volume=0.55,drum.perca.pan=-0.2,"
-          "drum.percb.pitch=350,drum.percb.decay=0.35,drum.percb.metallic=0.7,drum.percb.tone=5000,drum.percb.drive=0.15,drum.percb.volume=0.5,drum.percb.pan=0.25,"
-          "drum.flex.pitch=120,drum.flex.decay=0.35,drum.flex.waveform=1,drum.flex.noise=0.25,drum.flex.tone=2200,drum.flex.drive=0.2,drum.flex.volume=0.5" },
-        { "Minimal Kit", "Drums",
-          "drum.kick.pitch=70,drum.kick.punch=1.4,drum.kick.pitchDecay=0.035,drum.kick.decay=0.14,drum.kick.click=0.2,drum.kick.drive=0.1,drum.kick.tone=2200,drum.kick.volume=0.9,"
-          "drum.snare.pitch=200,drum.snare.noise=0.5,drum.snare.decay=0.12,drum.snare.tone=3000,drum.snare.drive=0.1,drum.snare.volume=0.55,"
-          "drum.clap.bursts=2,drum.clap.spread=10,drum.clap.decay=0.12,drum.clap.tone=1600,drum.clap.drive=0.1,drum.clap.volume=0.5,"
-          "drum.hatc.pitch=450,drum.hatc.decay=0.035,drum.hatc.tone=9000,drum.hatc.metallic=0.6,drum.hatc.noise=0.3,drum.hatc.drive=0.05,drum.hatc.volume=0.4,"
-          "drum.hato.pitch=430,drum.hato.decay=0.3,drum.hato.tone=8000,drum.hato.metallic=0.6,drum.hato.noise=0.35,drum.hato.drive=0.05,drum.hato.volume=0.35,"
-          "drum.perca.pitch=260,drum.perca.decay=0.15,drum.perca.fmAmount=2.5,drum.perca.fmRatio=2,drum.perca.tone=3000,drum.perca.drive=0.1,drum.perca.volume=0.45,"
-          "drum.percb.pitch=520,drum.percb.decay=0.25,drum.percb.metallic=0.5,drum.percb.tone=6000,drum.percb.drive=0.05,drum.percb.volume=0.4,"
-          "drum.flex.pitch=110,drum.flex.decay=0.3,drum.flex.waveform=1,drum.flex.noise=0.1,drum.flex.tone=2000,drum.flex.drive=0.1,drum.flex.volume=0.45" },
-
-        // ---- Individual drum one-shots ---------------------------------------------
+        // ---- Individual drum one-shots (v0.15.0) --------------------------------
+        // Kits removed: each sound is chosen individually per track from the
+        // SEQUENCEUR page (SOUND > button). Voices follow groove-techno
+        // sound design: short punchy kicks, tuned short toms, tight claps.
         { "Deep Kick", "Drums",
-          "drum.kick.pitch=52,drum.kick.punch=1.5,drum.kick.pitchDecay=0.06,drum.kick.decay=0.35,drum.kick.click=0.12,drum.kick.drive=0.2,drum.kick.tone=2000,drum.kick.volume=0.92" },
+          "drum.kick.pitch=52,drum.kick.punch=1.5,drum.kick.pitchDecay=0.06,drum.kick.decay=0.3,drum.kick.click=0.12,drum.kick.drive=0.2,drum.kick.tone=2000,drum.kick.volume=0.92" },
+        { "Punch Kick", "Drums",
+          "drum.kick.pitch=60,drum.kick.punch=3.0,drum.kick.pitchDecay=0.02,drum.kick.decay=0.16,drum.kick.click=0.4,drum.kick.drive=0.35,drum.kick.tone=3500,drum.kick.volume=0.9" },
+        { "Rolling Kick", "Drums",
+          "drum.kick.pitch=55,drum.kick.punch=1.8,drum.kick.pitchDecay=0.04,drum.kick.decay=0.22,drum.kick.click=0.2,drum.kick.drive=0.25,drum.kick.tone=2600,drum.kick.volume=0.92" },
+        { "Minimal Kick", "Drums",
+          "drum.kick.pitch=70,drum.kick.punch=1.4,drum.kick.pitchDecay=0.035,drum.kick.decay=0.14,drum.kick.click=0.2,drum.kick.drive=0.1,drum.kick.tone=2200,drum.kick.volume=0.9" },
         { "Distorted Kick", "Drums",
           "drum.kick.pitch=68,drum.kick.punch=3.2,drum.kick.pitchDecay=0.015,drum.kick.decay=0.18,drum.kick.click=0.5,drum.kick.drive=0.85,drum.kick.tone=5000,drum.kick.volume=0.85" },
         { "Tight Snare", "Drums",
           "drum.snare.pitch=220,drum.snare.noise=0.65,drum.snare.decay=0.1,drum.snare.tone=4200,drum.snare.drive=0.25,drum.snare.volume=0.7" },
+        { "Fat Snare", "Drums",
+          "drum.snare.pitch=170,drum.snare.noise=0.8,drum.snare.decay=0.18,drum.snare.tone=3000,drum.snare.drive=0.35,drum.snare.volume=0.75" },
+        { "Short Clap", "Drums",
+          "drum.clap.bursts=3,drum.clap.spread=10,drum.clap.decay=0.1,drum.clap.tone=1800,drum.clap.drive=0.2,drum.clap.volume=0.7" },
+        { "Tight Clap", "Drums",
+          "drum.clap.bursts=2,drum.clap.spread=8,drum.clap.decay=0.07,drum.clap.tone=2000,drum.clap.drive=0.15,drum.clap.volume=0.65" },
         { "Metallic Hat", "Drums",
           "drum.hatc.pitch=520,drum.hatc.decay=0.06,drum.hatc.tone=11000,drum.hatc.metallic=0.9,drum.hatc.noise=0.2,drum.hatc.drive=0.2,drum.hatc.volume=0.5" },
+        { "Tight Hat-C", "Drums",
+          "drum.hatc.pitch=450,drum.hatc.decay=0.03,drum.hatc.tone=9000,drum.hatc.metallic=0.7,drum.hatc.noise=0.3,drum.hatc.drive=0.1,drum.hatc.volume=0.5" },
+        { "Open Hat", "Drums",
+          "drum.hato.pitch=400,drum.hato.decay=0.4,drum.hato.tone=8000,drum.hato.metallic=0.7,drum.hato.noise=0.35,drum.hato.drive=0.1,drum.hato.volume=0.45" },
+        { "Techno Tom Low", "Drums",
+          "drum.perca.pitch=120,drum.perca.decay=0.18,drum.perca.fmAmount=0.5,drum.perca.fmRatio=1.0,drum.perca.punch=2.5,drum.perca.pitchDecay=0.03,drum.perca.tone=2500,drum.perca.drive=0.2,drum.perca.volume=0.7" },
+        { "Techno Tom High", "Drums",
+          "drum.perca.pitch=200,drum.perca.decay=0.14,drum.perca.fmAmount=0.8,drum.perca.fmRatio=1.5,drum.perca.punch=2.2,drum.perca.pitchDecay=0.025,drum.perca.tone=3000,drum.perca.drive=0.2,drum.perca.volume=0.65" },
+        { "Metal Tom", "Drums",
+          "drum.percb.pitch=180,drum.percb.decay=0.2,drum.percb.metallic=0.25,drum.percb.punch=2.0,drum.percb.pitchDecay=0.03,drum.percb.tone=4000,drum.percb.drive=0.2,drum.percb.volume=0.6" },
+        { "Tribal Wood", "Drums",
+          "drum.flex.pitch=300,drum.flex.decay=0.1,drum.flex.waveform=1,drum.flex.noise=0.1,drum.flex.tone=2500,drum.flex.drive=0.2,drum.flex.volume=0.6" },
+        { "Tribal Low", "Drums",
+          "drum.flex.pitch=140,drum.flex.decay=0.22,drum.flex.waveform=0,drum.flex.noise=0.15,drum.flex.tone=1800,drum.flex.drive=0.25,drum.flex.volume=0.65" },
     };
 
     constexpr int numFactoryPresets = (int) (sizeof (factoryPresets) / sizeof (factoryPresets[0]));

@@ -54,6 +54,7 @@ private:
 
     // ---- Drum page helpers ------------------------------------------------------
     void bindDrumTrack (int track);
+    void cycleDrumSound();
     void chooseSampleFile();
     void updateSampleDisplay();
 
@@ -225,7 +226,7 @@ private:
     PixelPanel drumSoundPanel { "Sound" };
     Korv::UI::PixelTrackSelector trackSelector { Korv::Drums::numTracks,
         juce::StringArray { "KICK", "SNARE", "CLAP", "HAT-C", "HAT-O", "PERC-A", "PERC-B", "FLEX" } };
-    PixelButton triggerButton { "TRIGGER" };
+    PixelButton triggerButton { "TRIGGER" }, drumSoundButton { "SOUND >" };
     PixelButton drumMuteButton { "MUTE" }, drumSoloButton { "SOLO" };
     PixelButton loadSampleButton { "LOAD" };
     juce::OwnedArray<PixelButton> drumSourceButtons; // SYNTH / SAMPLE

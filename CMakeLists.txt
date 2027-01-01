@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(KORV-8 VERSION 0.14.1 LANGUAGES C CXX)
+project(KORV-8 VERSION 0.15.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -95,6 +95,16 @@ target_link_libraries(KORV-8-Tests PRIVATE
 # Unix Makefiles generator, which does not sign. Apple Silicon requires at
 # least an ad-hoc signature for AU/VST3/Standalone bundles to load.
 # ---------------------------------------------------------------------------
+# Custom pixel-logo app icon for the standalone bundle (Assets/icon.icns,
+# generated from the KORV-8 pixel font — see Assets/Logo.png).
+if(APPLE AND TARGET KORV-8_Standalone)
+    add_custom_command(TARGET KORV-8_Standalone POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${CMAKE_SOURCE_DIR}/Assets/icon.icns"
+                "$<TARGET_BUNDLE_DIR:KORV-8_Standalone>/Contents/Resources/icon.icns"
+        COMMENT "Installing KORV-8 app icon")
+endif()
+
 if(APPLE AND CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64")
     foreach(fmt AU VST3 Standalone)
         if(TARGET "KORV-8_${fmt}")

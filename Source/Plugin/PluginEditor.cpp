@@ -17,9 +17,8 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     setLookAndFeel (&monoLookAndFeel);
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
-    subtitleLabel.setText (juce::String ("HYBRID GROOVEBOX  ") + Korv::Theme::middot()
-                               + "  v0.14.1", juce::dontSendNotification);
-    subtitleLabel.setFont (Korv::Theme::uiFont (11.0f));
+    subtitleLabel.setText ("GROOVEBOX  V0.15.0", juce::dontSendNotification);
+    subtitleLabel.setFont (Korv::Theme::uiFont (10.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
 
@@ -92,7 +91,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     seqPage.addAndMakeVisible (statusLabel);
 
     // ---- Engine selector (hardware buttons under the engine screen) --------------
-    const juce::StringArray pageNames { "SYNTH", "DRUMS" };
+    const juce::StringArray pageNames { "SYNTH", "SEQUENCEUR" };
     for (int i = 0; i < pageNames.size(); ++i)
     {
         auto* b = navButtons.add (new PixelButton (pageNames[i]));
@@ -263,6 +262,11 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     triggerButton.onClick = [this] { processor.triggerDrum (selectedDrumTrack, 1.0f); };
     drumPage.addAndMakeVisible (triggerButton);
+
+    // Individual sound choice per track (replaces the old kit presets):
+    // cycles through the factory one-shots of the selected track.
+    drumSoundButton.onClick = [this] { cycleDrumSound(); };
+    drumPage.addAndMakeVisible (drumSoundButton);
     drumPage.addAndMakeVisible (drumMuteButton);
     drumPage.addAndMakeVisible (drumSoloButton);
     drumPage.addAndMakeVisible (drumTrackMeter);
@@ -632,6 +636,40 @@ void Korv8AudioProcessorEditor::bindDrumTrack (int track)
     updateSampleDisplay();
 }
 
+void Korv8AudioProcessorEditor::cycleDrumSound()
+{
+    auto& pm = processor.getPresetManager();
+    const juce::String prefix = "drum."
+                              + juce::String (Korv::Drums::getTrackDef (selectedDrumTrack).key)
+                              + ".";
+    const juce::String currentName = pm.getCurrentPresetName();
+
+    juce::Array<int> matches;
+    int current = -1;
+    for (int i = 0; i < Korv::PresetManager::getNumFactoryPresets(); ++i)
+    {
+        Korv::PresetEntry e;
+        juce::String values;
+        Korv::PresetManager::getFactoryPreset (i, e, values);
+        if (e.category == "Drums" && values.contains (prefix))
+        {
+            if (e.name == currentName)
+                current = matches.size();
+            matches.add (i);
+        }
+    }
+
+    if (matches.isEmpty())
+        return;
+
+    const int next = (current + 1) % matches.size();
+    Korv::PresetEntry e;
+    juce::String values;
+    Korv::PresetManager::getFactoryPreset (matches.getReference (next), e, values);
+    if (pm.loadPreset (e))
+        flashPresetDisplay();
+}
+
 void Korv8AudioProcessorEditor::chooseSampleFile()
 {
     juce::FileChooser chooser ("Load sample into track",
@@ -806,6 +844,9 @@ void Korv8AudioProcessorEditor::timerCallback()
     if (drumPage.isVisible())
     {
         drumTrackMeter.setLevel (processor.getDrumPeak (selectedDrumTrack));
+        drumSoundPanel.setCaption (juce::String (Korv::Drums::getTrackDef (selectedDrumTrack).name)
+                                   + "  " + dot + "  "
+                                   + presets.getCurrentPresetName());
 
         // Source buttons (SYNTH / SAMPLE) follow the parameter, including
         // DAW automation and preset loads.
@@ -903,50 +944,60 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
 {
     g.fillAll (background);
 
-    // ---- Top bar ---------------------------------------------------------------
-    auto topBar = getLocalBounds().removeFromTop (76);
+    // ---- Unified header console -------------------------------------------------
+    // Everything that used to be in the separate top bar now lives in the
+    // same hardware console as the engine screen (ANALOG + FM etc.).
+    auto header = getLocalBounds().removeFromTop (124);
     g.setColour (panel);
-    g.fillRect (topBar);
+    g.fillRect (header);
     g.setColour (border);
-    g.drawLine (0.0f, 76.0f, (float) getWidth(), 76.0f);
+    g.drawLine (0.0f, 124.0f, (float) getWidth(), 124.0f);   // console bottom
+    g.drawLine (0.0f, 68.0f, (float) getWidth(), 68.0f);     // row separator
 
-    // Pixel-font logo.
-    PixelFont::drawText (g, "KORV-8", 22, 14, 4, textPrimary);
-
-    // Pixel decoration: small square glyph next to the logo.
+    // Pixel-font logo + decoration.
+    PixelFont::drawText (g, "KORV-8", 22, 12, 4, textPrimary);
     g.setColour (textSecondary);
     for (int i = 0; i < 4; ++i)
-        g.fillRect (22 + i * 8, 46, 5, 5);
+        g.fillRect (22 + i * 8, 40, 5, 5);
 
-    // Group separators: clean visual hierarchy in the top bar.
+    // Group separators: clean visual hierarchy inside the console.
     g.setColour (border);
-    for (const int x : { 144, 404, 584, 724, 866, 966 })
-        g.drawLine ((float) x, 14.0f, (float) x, 62.0f, 1.0f);
+    g.drawLine (140.0f, 14.0f, 140.0f, 60.0f, 1.0f);         // logo zone (row 1)
+    for (const int x : { 112, 182, 320, 460, 562 })          // control groups (row 2)
+        g.drawLine ((float) x, 78.0f, (float) x, 110.0f, 1.0f);
 }
 
 void Korv8AudioProcessorEditor::resized()
 {
     auto area = getLocalBounds();
 
-    // ---- Top bar (76 px): logo, preset, BPM, transport, pattern, PRESETS -------------
-    auto topBar = area.removeFromTop (76);
-    subtitleLabel.setBounds (22, 54, 260, 16);
-    topBarPresetDisplay.setBounds (150, 8, 250, 60);
-    bpmDisplay.setBounds (412, 8, 100, 60);
+    // ---- Unified header console (124 px) -----------------------------------------
+    // Row 1: logo + engine screen + preset display + master section.
+    // Row 2: BPM -/+, transport, pattern, PRESETS, engine selector.
+    auto header = area.removeFromTop (124);
+    subtitleLabel.setBounds (22, 50, 116, 14);
+    engineDisplay.setBounds (150, 8, 480, 56);
+    topBarPresetDisplay.setBounds (644, 8, 300, 56);
 
-    tempoMinusButton.setBounds (516, 14, 28, 30);
-    tempoPlusButton.setBounds (548, 14, 28, 30);
+    bpmDisplay.setBounds (22, 72, 90, 44);
+    tempoMinusButton.setBounds (116, 79, 28, 30);
+    tempoPlusButton.setBounds (148, 79, 28, 30);
+    playButton.setBounds (188, 79, 60, 30);
+    stopButton.setBounds (254, 79, 60, 30);
+    patternPrevButton.setBounds (326, 79, 26, 30);
+    patternDisplay.setBounds (356, 72, 70, 44);
+    patternNextButton.setBounds (430, 79, 26, 30);
+    presetsNavButton.setBounds (466, 79, 86, 30);
 
-    playButton.setBounds (590, 14, 60, 30);
-    stopButton.setBounds (656, 14, 60, 30);
+    int navX = 568;
+    for (auto* b : navButtons)
+    {
+        const int w = (b->getButtonText() == "SEQUENCEUR") ? 150 : 110;
+        b->setBounds (navX, 79, w, 30);
+        navX += w + 12;
+    }
 
-    patternPrevButton.setBounds (730, 14, 26, 30);
-    patternDisplay.setBounds (762, 8, 70, 60);
-    patternNextButton.setBounds (836, 14, 26, 30);
-
-    presetsNavButton.setBounds (872, 14, 86, 30);
-
-    auto right = topBar.removeFromRight (200).reduced (12, 8);
+    auto right = header.removeFromRight (200).reduced (12, 8);
     meterR.setBounds (right.removeFromRight (14));
     right.removeFromRight (6);
     meterL.setBounds (right.removeFromRight (14));
@@ -957,16 +1008,8 @@ void Korv8AudioProcessorEditor::resized()
     // ---- Bottom: 16-step sequencer strip (always visible) -----------------------------
     seqPage.setBounds (area.removeFromBottom (160).reduced (14, 6));
 
-    // ---- Center: engine screen + hardware engine selector + engine page ----------------
+    // ---- Center: engine page (selector lives inside the header console) ----------
     auto content = area.reduced (14);
-
-    // One hardware row: engine mini-screen + engine selector buttons.
-    auto engineRow = content.removeFromTop (44);
-    auto selectorRow = engineRow.removeFromRight (232);
-    engineRow.removeFromRight (10);
-    engineDisplay.setBounds (engineRow);
-    for (auto* b : navButtons)
-        b->setBounds (selectorRow.removeFromLeft (110).reduced (2, 0));
     content.removeFromTop (10);
 
     synthPage.setBounds (content);
@@ -1017,7 +1060,9 @@ void Korv8AudioProcessorEditor::resized()
         {
             auto lp = left.reduced (14);
             lp.removeFromTop (26); // caption
-            triggerButton.setBounds (lp.removeFromTop (42).reduced (0, 2));
+            auto trigRow = lp.removeFromTop (42);
+            triggerButton.setBounds (trigRow.removeFromLeft (trigRow.getWidth() / 2).reduced (0, 2));
+            drumSoundButton.setBounds (trigRow.reduced (0, 2));
             lp.removeFromTop (10);
             drumTrackMeter.setBounds (lp.removeFromTop (22));
             lp.removeFromTop (16);

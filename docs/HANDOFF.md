@@ -1,6 +1,6 @@
-# KORV-8 — Handoff Notes (restart point: v0.14.1)
+# KORV-8 — Handoff Notes (restart point: v0.15.0)
 
-Last verified checkpoint: **v0.14.1** — build green, **204/204 tests pass**,
+Last verified checkpoint: **v0.15.0** — build green, **221/221 tests pass**,
 `auval -v aumu Kor8 Lolo` → AU VALIDATION SUCCEEDED, AU installed in
 `~/Library/Audio/Plug-Ins/Components/KORV-8.component`, standalone in
 `/Applications/KORV-8.app`.
@@ -29,7 +29,11 @@ Bottom     : 16-step sequencer strip ALWAYS visible — track selector (8),
 - **Drums**: 8 procedural tracks (MIDI ch 10, notes 36/38/39/42/46/45/48/50),
   4 voices/track, per-track volume/pan/mute/solo, UI trigger FIFO.
   Eight factory one-shot samples synthesized in memory at startup
-  (`Drums/FactorySamples.h`, 100% royalty-free) back the SAMPLE source;
+  (`Drums/FactorySamples.h`, 100% royalty-free) back the SAMPLE source.
+  PERC-A/PERC-B have pitch-envelope params for tuned techno toms;
+  clap default decay 0.12 s. SEQUENCEUR page has a SOUND > button that
+  cycles each track's one-shots. Header is one unified console (124 px)
+  with the engine screen; DRUMS page is named SEQUENCEUR.
   user WAV imports replace them. Default kick decay 0.25 s; kit kicks
   shortened in v0.14.0. Theme uses subtle dark greys (#080808/#111111/#1C1C1C/#454545) with white accents (restored in v0.14.1).
 - **Groovebox + sequencer audio** (`Source/Sequencer/Groovebox.h`):
@@ -40,8 +44,8 @@ Bottom     : 16-step sequencer strip ALWAYS visible — track selector (8),
   `SynthEngine::triggerNote()` with half-step auto-release gate.
   Block-quantized timing (constant offset); sample-accurate scheduling
   is a later phase. Pattern 1 = factory techno demo groove.
-- **Presets**: 52 factory (synth categories + Drums kits/one-shots; Acid
-  category removed in v0.14.0),
+- **Presets**: 58 factory (synth categories + 17 individual drum
+  one-shots; kits and Acid category removed),
   user presets XML, favorites (FAV button + virtual "Favorites" category,
   persisted `Favorites.xml`). Preset values = denormalised
   "id=value,..." strings; drum params included, mute/solo excluded.
@@ -50,6 +54,8 @@ Bottom     : 16-step sequencer strip ALWAYS visible — track selector (8),
 
 - Parameter IDs stable; state version in `Parameters.h`
   (`currentStateVersion` = 8); migrations in `setStateInformation`.
+  v0.15.0 added optional drum params `drum.perca/percb.punch` and
+  `.pitchDecay` (old states load with defaults).
   New params are optional children — old states load with defaults.
   Multi-osc defaults: osc2/3 level 0 → old patches bit-identical.
 - `oscillatorParamId (osc, key)` maps osc 0..2 + wave/tune/fine/level;
@@ -109,3 +115,12 @@ auval -v aumu Kor8 Lolo
 Offscreen renders for inspection: `/tmp/korv_editor_render.png` (SYNTH),
 `/tmp/korv_drums_render.png`, `/tmp/korv_presets_render.png`.
 Website copies: `docs/screenshots/korv-8-{synth,drums,presets}.png`.
+
+## v0.15.0 distribution
+- GitHub release **v0.15.0** carries `KORV-8.dmg` (5.2 MB, signed app +
+  Applications symlink + artwork). Rebuild DMG with hdiutil (UDRW mount,
+  layout via osascript, UDZO convert). Finder `set background picture`
+  fails with -10006 on this macOS: artwork ships as a file in the DMG.
+- App icon: Assets/icon.icns injected into the standalone bundle by
+  CMake post-build (Assets/Logo.png + dmg_artwork.png generated with a
+  pure-Python PNG writer reusing the 3x5 PixelFont glyphs).

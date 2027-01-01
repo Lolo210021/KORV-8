@@ -54,7 +54,7 @@ static const ParamDef snareParams[] = {
 static const ParamDef clapParams[] = {
     { "bursts", "BURSTS",   1.0f,    4.0f,   3.0f, 1.0f },
     { "spread", "SPREAD",   0.0f,   50.0f,  12.0f, 1.0f },
-    { "decay",  "DECAY",    0.05f,   0.6f,   0.25f, 0.4f },
+    { "decay",  "DECAY",    0.05f,   0.6f,   0.12f, 0.4f },
     { "tone",   "TONE",   500.0f, 6000.0f, 1500.0f, 0.4f },
     { "drive",  "DRIVE",    0.0f,    1.0f,   0.2f, 1.0f },
 };
@@ -77,8 +77,10 @@ static const ParamDef hatOpenParams[] = {
     { "drive",    "DRIVE",      0.0f,    1.0f,   0.1f, 1.0f },
 };
 
-static const ParamDef percAParams[] = { // FM percussion
+static const ParamDef percAParams[] = { // FM percussion / tuned tom
     { "pitch",    "PITCH",     80.0f,  800.0f, 220.0f, 0.5f },
+    { "punch",    "PUNCH",     1.0f,    4.0f,   1.0f, 1.0f },
+    { "pitchDecay", "PITCH DEC", 0.005f, 0.5f,   0.05f, 0.4f },
     { "decay",    "DECAY",      0.05f,   1.0f,   0.3f, 0.4f },
     { "fmAmount", "FM AMT",     0.0f,    8.0f,   3.0f, 0.5f },
     { "fmRatio",  "FM RATIO",   0.5f,    8.0f,   2.5f, 0.5f },
@@ -86,8 +88,10 @@ static const ParamDef percAParams[] = { // FM percussion
     { "drive",    "DRIVE",      0.0f,    1.0f,   0.2f, 1.0f },
 };
 
-static const ParamDef percBParams[] = { // tuned metallic percussion
+static const ParamDef percBParams[] = { // tuned metallic percussion / tom
     { "pitch",    "PITCH",    100.0f, 1000.0f, 330.0f, 0.5f },
+    { "punch",    "PUNCH",     1.0f,    4.0f,   1.0f, 1.0f },
+    { "pitchDecay", "PITCH DEC", 0.005f, 0.5f,   0.05f, 0.4f },
     { "decay",    "DECAY",      0.05f,   1.5f,   0.5f, 0.4f },
     { "metallic", "METALLIC",   0.0f,    1.0f,   0.7f, 1.0f },
     { "tone",     "TONE",     1000.0f, 10000.0f, 5000.0f, 0.4f },
@@ -113,13 +117,13 @@ static const TrackDef trackDefs[] = {
     { "clap",  "CLAP",   kindClap,      39, clapParams,      5 },
     { "hatc",  "HAT-C",  kindHatClosed, 42, hatClosedParams, 6 },
     { "hato",  "HAT-O",  kindHatOpen,   46, hatOpenParams,   6 },
-    { "perca", "PERC-A", kindPercA,     45, percAParams,     6 },
-    { "percb", "PERC-B", kindPercB,     48, percBParams,     5 },
+    { "perca", "PERC-A", kindPercA,     45, percAParams,     8 },
+    { "percb", "PERC-B", kindPercB,     48, percBParams,     7 },
     { "flex",  "FLEX",   kindFlex,      50, flexParams,      6 },
 };
 
 inline constexpr int numTracks = 8;
-inline constexpr int maxSynthParamsPerTrack = 7;
+inline constexpr int maxSynthParamsPerTrack = 8;
 
 inline const TrackDef& getTrackDef (int track) { return trackDefs[track]; }
 
