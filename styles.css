@@ -3,11 +3,11 @@
   --bg: #080808;
   --bg-soft: #111111;
   --panel: #111111;
-  --panel-raised: #1c1c1c;
-  --ink: #f2f2f2;
+  --panel-raised: #1C1C1C;
+  --ink: #F2F2F2;
   --muted: #B0B0B0;
   --dim: #666666;
-  --line: #1c1c1c;
+  --line: #1C1C1C;
   --line-light: #454545;
   --font-sans: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
   --font-pixel: "Silkscreen", "Courier New", monospace;
@@ -673,7 +673,7 @@ a {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  background: #080808;
+  background: #111111;
 }
 
 .display-window::after {
@@ -704,7 +704,7 @@ a {
 .scope {
   display: block;
   width: 100%;
-  color: #B0B0B0;
+  color: #F2F2F2;
 }
 
 .scope--hero {
@@ -767,8 +767,8 @@ a {
   width: 48px;
   height: 48px;
   flex: 0 0 auto;
-  border: 1px solid #B0B0B0;
-  background: #454545;
+  border: 1px solid #454545;
+  background: #111111;
   clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
 }
 
@@ -778,7 +778,7 @@ a {
   left: 50%;
   width: 6px;
   height: 6px;
-  background: #B0B0B0;
+  background: #FFFFFF;
   content: "";
   transform: translate(-50%, -50%);
 }
@@ -831,19 +831,19 @@ a {
   aspect-ratio: 1;
   padding: 0;
   border: 1px solid #454545;
-  background: #454545;
+  background: #111111;
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
 }
 
 .step--accent {
-  border-color: #B0B0B0;
+  border-color: #454545;
 }
 
 .step.is-active {
   border-color: var(--ink);
   background: var(--ink);
-  box-shadow: inset 0 -4px 0 #B0B0B0;
+  box-shadow: inset 0 -4px 0 #080808;
 }
 
 .step:hover {
@@ -876,7 +876,7 @@ a {
 }
 
 .hero-index > span:first-child {
-  color: #454545;
+  color: #F2F2F2;
   font-size: 66px;
   letter-spacing: -.08em;
   line-height: .7;
@@ -942,7 +942,7 @@ a {
 
 .feature-card--active {
   border-color: #454545;
-  background: #1c1c1c;
+  background: #111111;
 }
 
 .feature-card--active:hover {
@@ -972,7 +972,7 @@ a {
 }
 
 .feature-status--live {
-  border-color: #B0B0B0;
+  border-color: #454545;
   color: var(--ink);
 }
 
@@ -980,7 +980,7 @@ a {
   width: 64px;
   height: 64px;
   margin: 30px 0 24px;
-  color: #B0B0B0;
+  color: #F2F2F2;
 }
 
 .feature-card--active .feature-art {
@@ -1051,7 +1051,7 @@ a {
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--line-light);
-  background: #080808;
+  background: #111111;
 }
 
 .panel-topline {
@@ -1284,7 +1284,7 @@ a {
 }
 
 .preset-row--empty {
-  color: #B0B0B0;
+  color: #F2F2F2;
 }
 
 .browser-footer {
@@ -1343,7 +1343,7 @@ a {
 .interface-window {
   min-width: 0;
   border: 1px solid var(--line-light);
-  background: #080808;
+  background: #111111;
   box-shadow: 12px 12px 0 #080808;
 }
 
@@ -1354,7 +1354,7 @@ a {
   min-height: 38px;
   padding: 0 14px;
   border-bottom: 1px solid var(--line-light);
-  background: #1c1c1c;
+  background: #111111;
   color: var(--dim);
   font-size: 8px;
 }
@@ -1492,7 +1492,7 @@ a {
   gap: 12px;
   padding: 18px;
   border: 1px solid var(--line);
-  background: #080808;
+  background: #111111;
   color: var(--muted);
   font-size: 8px;
 }
@@ -1646,7 +1646,7 @@ a {
   max-width: 220px;
   height: auto;
   margin-top: 42px;
-  color: #B0B0B0;
+  color: #F2F2F2;
 }
 
 .about-copy {
@@ -1862,7 +1862,7 @@ a {
 /* Real plugin imagery */
 .device--image {
   padding: 8px;
-  background: #080808;
+  background: #111111;
 }
 
 .plugin-shot {
@@ -1871,7 +1871,7 @@ a {
   height: auto;
   aspect-ratio: 1400 / 940;
   object-fit: contain;
-  background: #080808;
+  background: #111111;
   image-rendering: pixelated;
 }
 
@@ -1899,7 +1899,7 @@ a {
 }
 
 .roadmap-badge--live {
-  border-color: #B0B0B0;
+  border-color: #454545;
   color: var(--ink);
 }
 
@@ -1918,7 +1918,7 @@ a {
   margin: 0;
   padding: 8px;
   border: 1px solid var(--line-light);
-  background: #080808;
+  background: #111111;
   box-shadow: 8px 8px 0 #080808;
 }
 

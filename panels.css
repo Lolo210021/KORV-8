@@ -19,7 +19,7 @@
 
 .panels-section {
   border-top: 1px solid #454545;
-  background: #080808;
+  background: #111111;
 }
 
 .panel-grid {
@@ -48,7 +48,7 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 14px;
-  color: #B0B0B0;
+  color: #F2F2F2;
 }
 
 .panel-card-top .pixel-label {
@@ -69,7 +69,7 @@
   min-height: 320px;
   overflow: hidden;
   border: 1px solid #454545;
-  background: #080808;
+  background: #111111;
   transition: border-color 120ms steps(2, end);
 }
 
@@ -94,7 +94,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-top: 12px;
-  color: #B0B0B0;
+  color: #F2F2F2;
   font-family: var(--font-pixel);
   font-size: 8px;
   line-height: 1.5;
