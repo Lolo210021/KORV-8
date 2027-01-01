@@ -37,7 +37,15 @@ public:
         if (probability != p) { probability = p; repaint(); } }
     void setStepNumber (int n) { if (stepNumber != n) { stepNumber = n; repaint(); } }
 
+    /** Small footer readout (e.g. the MIDI note of a synth step). */
+    void setFooterText (const juce::String& t)
+    {
+        if (footer != t) { footer = t; repaint(); }
+    }
+
     std::function<void()> onClick;
+    /** Mouse wheel: +1 / -1 (used to edit synth step notes). */
+    std::function<void (int)> onWheel;
 
     void paint (juce::Graphics& g) override
     {
@@ -106,6 +114,14 @@ public:
             g.setColour (active ? Theme::activeInvert : Theme::textSecondary);
             g.fillRect (bounds.getX() + 3, bounds.getBottom() - 7, 4, 4);
         }
+
+        // Footer readout (synth step note), bottom-right in pixel font.
+        if (footer.isNotEmpty())
+        {
+            PixelFont::drawText (g, footer,
+                                 bounds.getRight() - 6 - PixelFont::textWidth (footer, 2),
+                                 bounds.getBottom() - 7 - PixelFont::glyphHeight (2), 2, fg);
+        }
     }
 
     void mouseDown (const juce::MouseEvent&) override
@@ -114,10 +130,17 @@ public:
             onClick();
     }
 
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& details) override
+    {
+        if (onWheel != nullptr)
+            onWheel (details.deltaY > 0.0f ? 1 : -1);
+    }
+
 private:
     bool active = false, accent = false, playing = false, selected = false, hasLocks = false;
     float probability = 1.0f;
     int stepNumber = 0;
+    juce::String footer;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PixelStepButton)
 };

@@ -33,8 +33,28 @@ void Korv8AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     // Instrument with no input bus: always start from silence.
     buffer.clear();
 
+    // Sequencer: advance the step clock and fire due steps BEFORE rendering
+    // so triggered voices sound in this block (block-quantized timing;
+    // sample-accurate scheduling is a later phase).
+    groovebox.advance (buffer.getNumSamples(), sampleRateHz.load(), hostBpm.load());
+
+    if (const auto mask = groovebox.consumeDrumMask())
+        for (int t = 0; t < Korv::Groovebox::numTracks; ++t)
+            if (mask & (1u << t))
+                drumEngine.pushTrigger (t, 1.0f);
+
+    if (const int note = groovebox.consumeSynthNote(); note >= 0)
+    {
+        const double bpm = hostBpm.load() > 0.0 ? hostBpm.load()
+                                                : groovebox.getInternalBpm();
+        const int gateSamples = (int) (60.0 / juce::jmax (20.0, bpm) * 0.25
+                                       * sampleRateHz.load() * 0.5); // half-step gate
+        engine.triggerNote (note, 0.9f, gateSamples);
+    }
+
     // Synth engine (all MIDI channels except 10) + drum engine (channel 10
-    // + UI audition triggers). Both add into the same master bus.
+    // + UI audition triggers + sequencer triggers). Both add into the same
+    // master bus.
     engine.renderBlock (buffer, midi);
     drumEngine.renderBlock (buffer, midi);
 
@@ -70,10 +90,6 @@ void Korv8AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             hostPlaying.store (position->getIsPlaying());
         }
     }
-
-    // Visual step clock for the sequencer UI. Generates no audio and
-    // allocates nothing: plain atomics only.
-    groovebox.advance (buffer.getNumSamples(), sampleRateHz.load(), hostBpm.load());
 }
 
 juce::AudioProcessorEditor* Korv8AudioProcessor::createEditor()

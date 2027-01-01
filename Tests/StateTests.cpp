@@ -1146,6 +1146,64 @@ int main()
         }
     }
 
+    // ---- 18. Sequencer audio triggering ---------------------------------------
+    std::cout << "\n-- Sequencer audio triggering\n";
+    {
+        // Factory demo pattern is loaded with a techno groove.
+        {
+            Korv8AudioProcessor proc;
+            auto& gb = proc.groovebox;
+            check (gb.isStepActive (0, 0, 0), "demo pattern: kick on step 1");
+            check (gb.isStepActive (0, Korv::Groovebox::synthLane, 0),
+                   "demo pattern: synth bass on step 1");
+            check (gb.getSynthNote (0, 0) == 33, "demo bassline starts on A1 (note 33)");
+        }
+
+        // Drum steps produce sound when the transport runs.
+        {
+            Korv8AudioProcessor proc;
+            proc.prepareToPlay (44100.0, 512);
+            juce::AudioBuffer<float> buf (2, 512);
+            juce::MidiBuffer empty;
+            proc.groovebox.start();
+            float drumPeak = 0.0f;
+            for (int b = 0; b < 30; ++b)
+            {
+                proc.processBlock (buf, empty);
+                drumPeak = juce::jmax (drumPeak, proc.getDrumPeak (0));
+            }
+            check (drumPeak > 0.005f, "sequencer triggers the kick (drum peak "
+                                    + juce::String (drumPeak, 3) + ")");
+            proc.groovebox.stop();
+        }
+
+        // Synth lane steps start synth voices.
+        {
+            Korv8AudioProcessor proc;
+            proc.prepareToPlay (44100.0, 512);
+            juce::AudioBuffer<float> buf (2, 512);
+            juce::MidiBuffer empty;
+            proc.groovebox.start();
+            int maxVoices = 0;
+            for (int b = 0; b < 30; ++b)
+            {
+                proc.processBlock (buf, empty);
+                maxVoices = juce::jmax (maxVoices, proc.getActiveVoiceCount());
+            }
+            check (maxVoices > 0, "sequencer synth lane starts synth voices");
+            proc.groovebox.stop();
+        }
+
+        // Synth note editing (mouse wheel on a step).
+        {
+            Korv8AudioProcessor proc;
+            auto& gb = proc.groovebox;
+            gb.setSynthNote (0, 5, 60);
+            gb.changeSynthNote (0, 5, 12);
+            check (gb.getSynthNote (0, 5) == 72, "synth step note editing (+12st)");
+        }
+    }
+
     // ---- Summary --------------------------------------------------------------------
     std::cout << "\n";
     if (failures == 0)

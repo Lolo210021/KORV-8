@@ -239,8 +239,8 @@ private:
 
     // ---- SEQUENCER strip (always visible at the bottom, 16 steps) -------------------
     juce::Component seqPage;
-    Korv::UI::PixelTrackSelector seqTrackSelector { Korv::Drums::numTracks,
-        juce::StringArray { "KICK", "SNARE", "CLAP", "HAT-C", "HAT-O", "PERC-A", "PERC-B", "FLEX" } };
+    Korv::UI::PixelTrackSelector seqTrackSelector { Korv::Groovebox::numLanes,
+        juce::StringArray { "KICK", "SNARE", "CLAP", "HAT-C", "HAT-O", "PERC-A", "PERC-B", "FLEX", "SYNTH" } };
     PixelButton seqLockButton { "P-LOCK" }, seqClearButton { "CLEAR" };
     PixelDisplay seqStatusDisplay;
     std::array<Korv::UI::PixelStepButton, Korv::Groovebox::maxSteps> seqSteps;

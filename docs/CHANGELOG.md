@@ -1,5 +1,29 @@
 # KORV-8 — Changelog
 
+## [0.9.0] — Working step sequencer: drums + synth bassline (2027-01-05)
+
+The sequencer now actually makes sound. **190 automated checks passing**;
+AU re-validated.
+
+### Added
+- **Sequencer audio engine**: when the transport runs, active steps fire
+  before each rendered block — drum tracks trigger their procedural
+  voices, the synth lane starts synth notes with a half-step auto-release
+  gate. Block-quantized timing (constant offset, no jitter);
+  sample-accurate scheduling is a later phase.
+- **Synth sequencer lane**: a 9th "SYNTH" entry in the bottom track
+  selector. Steps hold per-step MIDI notes, shown on the step cells in
+  pixel font and editable with the mouse wheel.
+- **Groovebox v2**: 9 lanes × 8 patterns × 64 steps of atomic step data,
+  per-step synth notes, lock-free trigger queues (drum bitmask + synth
+  note) consumed by the processor.
+- **Factory demo pattern** (pattern 1): a real techno groove —
+  four-on-the-floor kick, clap on 2 & 4, offbeat closed/open hats,
+  percussion accents and an A1 acid bassline on the synth lane. Press
+  PLAY and it grooves immediately.
+- New `SynthEngine::triggerNote()` (shared by MIDI and the sequencer)
+  with sequenced gate support in the voice.
+
 ## [0.8.0] — Multi-oscillator bank & expanded preset library (2027-01-04)
 
 Three independent band-limited oscillators per voice, each with waveform,

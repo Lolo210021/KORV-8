@@ -6,32 +6,44 @@ namespace Korv
 {
 
 /**
-    Groovebox — transport and pattern state for the step sequencer UI.
+    Groovebox — transport, pattern and step-trigger state for the step
+    sequencer.
 
-    This class generates NO sound and touches no DSP: it only keeps
-    timing/state data so the interface can offer a working Play/Stop,
-    an animated playhead and an editable step grid. Audio triggering of
-    steps is the sequencer engine's job (future phase) and will consume
-    this same state.
+    The audio thread calls advance() once per block; when the clock lands
+    on a step, active steps queue their triggers (drum track mask + synth
+    note) which the processor consumes right before rendering. Triggers
+    are block-quantized in this version (constant offset, no jitter);
+    sample-accurate scheduling is a later phase.
 
-    Threading:
-      - The audio thread calls advance() and reads the atomic fields.
-      - The message thread (UI) toggles steps/locks and changes pattern
-        or length. Pattern data is only ever accessed from the message
-        thread; scalar fields shared with the audio thread are atomic.
+    Lanes: 0..7 = drum tracks, lane 8 = synth sequencer (per-step note).
+
+    Threading: step/note data is atomic (UI writes on the message thread,
+    the audio thread reads it on step boundaries). Scalar transport fields
+    are atomic as well. No allocation anywhere.
 */
 class Groovebox
 {
 public:
     static constexpr int numPatterns = 8;
-    static constexpr int numTracks   = 8;
+    static constexpr int numTracks   = 8;    // drum tracks
+    static constexpr int synthLane   = 8;    // synth sequencer lane
+    static constexpr int numLanes    = 9;
     static constexpr int maxSteps    = 64;
+
+    Groovebox()
+    {
+        for (int p = 0; p < numPatterns; ++p)
+            for (int s = 0; s < maxSteps; ++s)
+                synthNotes[p][s] = 60; // middle C default for new synth steps
+        loadFactoryDemoPattern();
+    }
 
     // ---- Transport (audio-thread safe) --------------------------------------
     void start()
     {
         stepAccumulator = 0.0;
         currentStep.store (0);
+        needsInitialTrigger = true;
         playing.store (true);
     }
 
@@ -40,14 +52,16 @@ public:
         playing.store (false);
         currentStep.store (0);
         stepAccumulator = 0.0;
+        needsInitialTrigger = false;
+        pendingDrumMask.store (0);
+        pendingSynthNote.store (-1);
     }
 
     bool isPlaying() const noexcept { return playing.load(); }
     int getCurrentStep() const noexcept { return currentStep.load(); }
 
-    /** Advances the visual step clock. Called from processBlock; generates
-        no audio. Follows the host BPM when the host provides one,
-        otherwise the internal BPM. Steps are 16th notes. */
+    /** Advances the clock and queues triggers for every step crossed.
+        Called from processBlock; generates no audio by itself. */
     void advance (int numSamples, double sampleRate, double hostBpm) noexcept
     {
         if (! playing.load() || sampleRate <= 0.0)
@@ -56,13 +70,27 @@ public:
         const double bpm = hostBpm > 0.0 ? hostBpm : internalBpm.load();
         const double stepSamples = 60.0 / juce::jmax (20.0, bpm) * 0.25 * sampleRate;
 
+        if (needsInitialTrigger)
+        {
+            needsInitialTrigger = false;
+            fireStep (currentStep.load());
+        }
+
         stepAccumulator += (double) numSamples;
         while (stepAccumulator >= stepSamples)
         {
             stepAccumulator -= stepSamples;
-            currentStep = (currentStep.load() + 1) % juce::jmax (1, length.load());
+            const int next = (currentStep.load() + 1) % juce::jmax (1, length.load());
+            currentStep = next;
+            fireStep (next);
         }
     }
+
+    /** Drains the queued drum triggers (bitmask of track indices). */
+    juce::uint32 consumeDrumMask() noexcept { return pendingDrumMask.exchange (0); }
+
+    /** Drains the queued synth note (-1 when none). */
+    int consumeSynthNote() noexcept { return pendingSynthNote.exchange (-1); }
 
     // ---- Pattern / length selection (message thread) -------------------------
     int getPattern() const noexcept { return pattern.load(); }
@@ -78,46 +106,112 @@ public:
     double getInternalBpm() const noexcept { return internalBpm.load(); }
     void setInternalBpm (double bpm) noexcept { internalBpm.store (juce::jlimit (20.0, 300.0, bpm)); }
 
-    // ---- Pattern data (message thread only) -----------------------------------
-    bool isStepActive (int pat, int track, int step) const noexcept
+    // ---- Pattern data -----------------------------------------------------------
+    bool isStepActive (int pat, int lane, int step) const noexcept
     {
-        return isInside (pat, track, step) && steps[pat][track][step];
+        return isInside (pat, lane, step) && steps[pat][lane][step].load();
     }
 
-    void toggleStep (int pat, int track, int step) noexcept
+    void toggleStep (int pat, int lane, int step) noexcept
     {
-        if (isInside (pat, track, step))
-            steps[pat][track][step] = ! steps[pat][track][step];
+        if (isInside (pat, lane, step))
+        {
+            auto& s = steps[pat][lane][step];
+            s = ! s.load();
+        }
     }
 
-    bool hasLock (int pat, int track, int step) const noexcept
+    bool hasLock (int pat, int lane, int step) const noexcept
     {
-        return isInside (pat, track, step) && locks[pat][track][step];
+        return isInside (pat, lane, step) && locks[pat][lane][step];
     }
 
-    void toggleLock (int pat, int track, int step) noexcept
+    void toggleLock (int pat, int lane, int step) noexcept
     {
-        if (isInside (pat, track, step))
-            locks[pat][track][step] = ! locks[pat][track][step];
+        if (isInside (pat, lane, step))
+            locks[pat][lane][step] = ! locks[pat][lane][step];
+    }
+
+    int getSynthNote (int pat, int step) const noexcept
+    {
+        return isInside (pat, synthLane, step) ? synthNotes[pat][step].load() : 60;
+    }
+
+    void setSynthNote (int pat, int step, int note) noexcept
+    {
+        if (isInside (pat, synthLane, step))
+            synthNotes[pat][step] = juce::jlimit (0, 127, note);
+    }
+
+    void changeSynthNote (int pat, int step, int delta) noexcept
+    {
+        setSynthNote (pat, step, getSynthNote (pat, step) + delta);
     }
 
     void clearPattern (int pat) noexcept
     {
         if (pat < 0 || pat >= numPatterns)
             return;
-        for (int t = 0; t < numTracks; ++t)
+        for (int l = 0; l < numLanes; ++l)
             for (int s = 0; s < maxSteps; ++s)
             {
-                steps[pat][t][s] = false;
-                locks[pat][t][s] = false;
+                steps[pat][l][s] = false;
+                locks[pat][l][s] = false;
             }
     }
 
 private:
-    static bool isInside (int pat, int track, int step) noexcept
+    static bool isInside (int pat, int lane, int step) noexcept
     {
-        return pat >= 0 && pat < numPatterns && track >= 0 && track < numTracks
+        return pat >= 0 && pat < numPatterns && lane >= 0 && lane < numLanes
                && step >= 0 && step < maxSteps;
+    }
+
+    /** Queues the triggers of one step of the current pattern. */
+    void fireStep (int step) noexcept
+    {
+        const int pat = pattern.load();
+        juce::uint32 mask = 0;
+        for (int t = 0; t < numTracks; ++t)
+            if (steps[pat][t][step].load())
+                mask |= (1u << t);
+        if (mask != 0)
+            pendingDrumMask.fetch_or (mask);
+
+        if (steps[pat][synthLane][step].load())
+            pendingSynthNote = synthNotes[pat][step].load();
+    }
+
+    /** Factory demo pattern (pattern 1): a classic techno groove —
+        four-on-the-floor kick, offbeat open hats, clap on 2 & 4, 16th
+        offbeat closed hats and an A1 acid bassline on the synth lane. */
+    void loadFactoryDemoPattern() noexcept
+    {
+        const int pat = 0;
+        auto on = [&] (int lane, std::initializer_list<int> stepList)
+        {
+            for (const int s : stepList)
+                steps[pat][lane][s] = true;
+        };
+
+        on (0, { 0, 4, 8, 12 });          // KICK: four on the floor
+        on (2, { 4, 12 });                // CLAP: beats 2 & 4
+        on (3, { 1, 3, 5, 7, 9, 11, 13, 15 }); // HAT-C: offbeat 16ths
+        on (4, { 2, 6, 10, 14 });         // HAT-O: offbeat 8ths
+        on (5, { 7, 15 });                // PERC-A
+        on (6, { 11 });                   // PERC-B
+        on (7, { 13 });                   // FLEX
+
+        // Synth bassline (lane 8), A1 = MIDI 33.
+        const std::pair<int, int> bassline[] = {
+            { 0, 33 }, { 3, 33 }, { 6, 36 }, { 8, 33 },
+            { 11, 39 }, { 14, 36 }, { 15, 33 }
+        };
+        for (const auto& [step, note] : bassline)
+        {
+            steps[pat][synthLane][step] = true;
+            synthNotes[pat][step] = note;
+        }
     }
 
     std::atomic<bool> playing { false };
@@ -126,10 +220,15 @@ private:
     std::atomic<int> length { 16 };
     std::atomic<double> internalBpm { 120.0 };
 
-    double stepAccumulator = 0.0; // audio thread only
+    std::atomic<juce::uint32> pendingDrumMask { 0 };
+    std::atomic<int> pendingSynthNote { -1 };
 
-    bool steps[numPatterns][numTracks][maxSteps] = {};
-    bool locks[numPatterns][numTracks][maxSteps] = {};
+    bool needsInitialTrigger = false; // audio thread only
+    double stepAccumulator = 0.0;     // audio thread only
+
+    std::atomic<bool> steps[numPatterns][numLanes][maxSteps] {};
+    bool locks[numPatterns][numLanes][maxSteps] = {}; // message thread only
+    std::atomic<int> synthNotes[numPatterns][maxSteps] {};
 };
 
 } // namespace Korv

@@ -163,6 +163,13 @@ public:
         fadeRemaining = fadeLength;
     }
 
+    /** Sequenced notes auto-release after gateSamples (block-quantized);
+        -1 keeps the note under MIDI note-on/note-off control. */
+    void setSequenceGate (int samples) noexcept
+    {
+        gateSamplesRemaining = samples;
+    }
+
     /** One band-limited oscillator sample + phase advance (PolyBLEP
         saw/square, integrator triangle, sine). Shared by the whole
         oscillator bank; dt carries the oscillator's pitch ratio. */
@@ -211,6 +218,19 @@ public:
     {
         if (! active)
             return;
+
+        // Sequenced note gate: release when the gate elapsed.
+        if (gateSamplesRemaining >= 0)
+        {
+            gateSamplesRemaining -= count;
+            if (gateSamplesRemaining <= 0 && gateOpen)
+            {
+                gateOpen = false;
+                adsr.noteOff();
+            }
+            if (gateSamplesRemaining <= 0)
+                gateSamplesRemaining = -1;
+        }
 
         // Per-block parameter updates: lock-free atomic reads, no allocation.
         adsr.setParameters (makeAdsrParams());
@@ -468,6 +488,7 @@ private:
     bool gateOpen = false;
     bool sustainedByPedal = false;
     int fadeRemaining = 0;
+    int gateSamplesRemaining = -1; // -1 = MIDI-controlled gate
 
     static constexpr int fadeLength = 256;    // ~5 ms at 44.1 kHz
     static constexpr float voiceGain = 0.1f;  // headroom for 16 summed voices
@@ -542,6 +563,34 @@ void SynthEngine::renderRange (juce::AudioBuffer<float>& buffer, int start, int 
         v->render (buffer, start, count, pitchFactor);
 }
 
+void SynthEngine::triggerNote (int midiNote, float velocity, int gateSamples)
+{
+    auto* sameNote = findVoicePlaying (midiNote);
+    auto* target = findFreeVoice();
+
+    if (target == nullptr)
+    {
+        target = findVoiceToSteal();
+        if (target->isActive())
+            target->stopNote (false); // immediate steal (edge case, see DSP_NOTES.md)
+    }
+
+    // Retriggering a held note: fade the old voice out instead of
+    // resetting its phase mid-note, when a free voice is available.
+    if (sameNote != nullptr && sameNote != target)
+        sameNote->kill();
+
+    // Portamento source: the previous note's pitch (0 when glide is
+    // inactive or no previous note exists).
+    const float glide = parameters.getRawParameterValue (ParamIDs::glideTime)->load();
+    const float portamentoHz = (glide > 0.001f && lastNoteFrequency > 0.0f)
+                                 ? lastNoteFrequency : 0.0f;
+
+    target->startNote (midiNote, velocity, noteCounter++, portamentoHz);
+    target->setSequenceGate (gateSamples);
+    lastNoteFrequency = midiNoteToHz (midiNote);
+}
+
 void SynthEngine::handleMessage (const juce::MidiMessage& m)
 {
     // Drum notes live on MIDI channel 10 and are handled by the DrumEngine.
@@ -550,32 +599,7 @@ void SynthEngine::handleMessage (const juce::MidiMessage& m)
 
     if (m.isNoteOn (true))
     {
-        const int note = m.getNoteNumber();
-        const float vel = m.getFloatVelocity();
-
-        auto* sameNote = findVoicePlaying (note);
-        auto* target = findFreeVoice();
-
-        if (target == nullptr)
-        {
-            target = findVoiceToSteal();
-            if (target->isActive())
-                target->stopNote (false); // immediate steal (edge case, see DSP_NOTES.md)
-        }
-
-        // Retriggering a held note: fade the old voice out instead of
-        // resetting its phase mid-note, when a free voice is available.
-        if (sameNote != nullptr && sameNote != target)
-            sameNote->kill();
-
-        // Portamento source: the previous note's pitch (0 when glide is
-        // inactive or no previous note exists).
-        const float glide = parameters.getRawParameterValue (ParamIDs::glideTime)->load();
-        const float portamentoHz = (glide > 0.001f && lastNoteFrequency > 0.0f)
-                                     ? lastNoteFrequency : 0.0f;
-
-        target->startNote (note, vel, noteCounter++, portamentoHz);
-        lastNoteFrequency = midiNoteToHz (note);
+        triggerNote (m.getNoteNumber(), m.getFloatVelocity());
     }
     else if (m.isNoteOff (true))
     {

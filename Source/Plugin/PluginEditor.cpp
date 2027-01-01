@@ -18,7 +18,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
     subtitleLabel.setText (juce::String ("HYBRID GROOVEBOX  ") + Korv::Theme::middot()
-                               + "  v0.8.0", juce::dontSendNotification);
+                               + "  v0.9.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (11.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
@@ -306,6 +306,17 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
                 processor.groovebox.toggleStep (pat, seqSelectedTrack, i);
             refreshSequencerGrid();
         };
+        // Mouse wheel edits the note of synth-lane steps.
+        seqSteps[i].onWheel = [this, i] (int delta)
+        {
+            if (seqSelectedTrack == Korv::Groovebox::synthLane)
+            {
+                auto& gb = processor.groovebox;
+                gb.changeSynthNote (gb.getPattern(), i, delta);
+                refreshSequencerGrid();
+                updateSequencerStatus();
+            }
+        };
         seqPage.addAndMakeVisible (seqSteps[i]);
     }
 
@@ -592,12 +603,18 @@ void Korv8AudioProcessorEditor::refreshSequencerGrid()
     auto& gb = processor.groovebox;
     const int pat = gb.getPattern();
     const int len = gb.getLength();
+    const bool isSynthLane = (seqSelectedTrack == Korv::Groovebox::synthLane);
 
     for (int i = 0; i < Korv::Groovebox::maxSteps; ++i)
     {
+        const bool active = gb.isStepActive (pat, seqSelectedTrack, i);
         seqSteps[i].setVisible (i < len);
-        seqSteps[i].setActive (gb.isStepActive (pat, seqSelectedTrack, i));
+        seqSteps[i].setActive (active);
         seqSteps[i].setHasParameterLocks (gb.hasLock (pat, seqSelectedTrack, i));
+        // Synth lane: show the step's MIDI note on active cells.
+        seqSteps[i].setFooterText (isSynthLane && active
+                                       ? juce::String (gb.getSynthNote (pat, i))
+                                       : juce::String());
     }
     repaint();
 }
@@ -612,7 +629,10 @@ void Korv8AudioProcessorEditor::updateSequencerStatus()
     seqStatusDisplay.setMainText (juce::String ("PAT ") + juce::String (gb.getPattern() + 1)
                                       + "  STEP " + juce::String (current + 1) + "/"
                                       + juce::String (len), 2);
-    seqStatusDisplay.setSubText (juce::String (Korv::Drums::getTrackDef (seqSelectedTrack).name)
+    const juce::String trackName = seqSelectedTrack == Korv::Groovebox::synthLane
+                                       ? juce::String ("SYNTH")
+                                       : juce::String (Korv::Drums::getTrackDef (seqSelectedTrack).name);
+    seqStatusDisplay.setSubText (trackName
                                  + "  " + dot + "  "
                                  + (seqLockMode ? "P-LOCK MODE" : "STEP MODE")
                                  + (gb.isPlaying() ? "" : "  " + dot + "  STOPPED"));

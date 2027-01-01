@@ -42,6 +42,12 @@ public:
 
     int getActiveVoiceCount() const;
 
+    /** Starts a note directly (audio thread), used by the step sequencer
+        and by MIDI note-on handling. gateSamples < 0 = MIDI-style held
+        note; otherwise the voice releases itself after that many samples
+        (block-quantized gate for sequenced notes). */
+    void triggerNote (int midiNote, float velocity, int gateSamples = -1);
+
     static constexpr int maxVoices = 16;
 
 private:
