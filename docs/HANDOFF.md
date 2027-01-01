@@ -1,6 +1,6 @@
 # KORV-8 — Handoff Notes (restart point: v0.16.0)
 
-Last verified checkpoint: **v0.16.0** — build green, **221/221 tests pass**,
+Last verified checkpoint: **v0.16.0** — build green, **227/227 tests pass**,
 `auval -v aumu Kor8 Lolo` → AU VALIDATION SUCCEEDED, AU installed in
 `~/Library/Audio/Plug-Ins/Components/KORV-8.component`, standalone in
 `/Applications/KORV-8.app`.
