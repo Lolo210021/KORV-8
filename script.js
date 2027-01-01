@@ -9,18 +9,6 @@
     menuToggle.setAttribute('aria-expanded', String(open));
     menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
     mobileNav.hidden = !open;
-    if (open) {
-      const optionsMenu = document.querySelector('#options-menu');
-      const optionsToggle = document.querySelector('.options-toggle');
-      if (optionsMenu && !optionsMenu.hidden) {
-        optionsMenu.hidden = true;
-        optionsMenu.classList.remove('animate__animated', 'animate__fadeInDown', 'animate__fadeOut');
-        if (optionsToggle) {
-          optionsToggle.setAttribute('aria-expanded', 'false');
-          optionsToggle.setAttribute('aria-label', 'Open website options');
-        }
-      }
-    }
   }
 
   if (menuToggle && mobileNav) {
