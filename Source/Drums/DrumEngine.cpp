@@ -18,6 +18,27 @@ namespace
         if (t > 1.0f - dt) { t = (t - 1.0f) / dt; return t * t + t + t + 1.0f; }
         return 0.0f;
     }
+
+    /** Band-limited oscillator for the tonal tracks (bass / pad / lead).
+        waveform: 0 = saw, 1 = triangle, 2 = square, 3 = sine. */
+    float blepOsc (int waveform, double phase, float freq, double sampleRate) noexcept
+    {
+        const float p = (float) phase;
+        const float dt = freq / (float) sampleRate;
+        switch (waveform)
+        {
+            case 1:  return 1.0f - 4.0f * std::abs (p - 0.5f);           // triangle
+            case 2:  // square with PolyBLEP edges
+            {
+                float osc = p < 0.5f ? 1.0f : -1.0f;
+                osc += polyBlep (p, dt);
+                osc -= polyBlep (std::fmod (p + 0.5f, 1.0f), dt);
+                return osc;
+            }
+            case 3:  return (float) std::sin (twoPi * phase);            // sine
+            default: return 2.0f * p - 1.0f - polyBlep (p, dt);          // saw
+        }
+    }
 }
 
 //==============================================================================
@@ -30,13 +51,11 @@ void DrumVoice::configure (Kind newKind, const Params& newParams)
     switch (kind)
     {
         case Kick:      filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);  filter.setResonance (0.7f); break;
-        case Snare:     filter.setType (juce::dsp::StateVariableTPTFilterType::bandpass); filter.setResonance (0.9f); break;
         case Clap:      filter.setType (juce::dsp::StateVariableTPTFilterType::bandpass); filter.setResonance (1.2f); break;
-        case HatClosed:
-        case HatOpen:   filter.setType (juce::dsp::StateVariableTPTFilterType::highpass); filter.setResonance (0.6f); break;
-        case PercA:     filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);  filter.setResonance (0.8f); break;
-        case PercB:     filter.setType (juce::dsp::StateVariableTPTFilterType::bandpass); filter.setResonance (1.0f); break;
-        case Flex:      filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);  filter.setResonance (0.7f); break;
+        case HatClosed: filter.setType (juce::dsp::StateVariableTPTFilterType::highpass); filter.setResonance (0.6f); break;
+        case Bass:      filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);  filter.setResonance (0.9f); break;
+        case Pad:       filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);  filter.setResonance (0.5f); break;
+        case Lead:      filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);  filter.setResonance (1.1f); break;
     }
 }
 
@@ -85,6 +104,13 @@ void DrumVoice::updateCache() noexcept
     cacheFmAmount = readParam (params.fmAmount, 0.0f);
     cacheFmRatio = readParam (params.fmRatio, 1.0f);
     cacheWaveform = (int) readParam (params.waveform, 0.0f);
+
+    // Pad uses its own slow attack; percussive tracks keep the 2 ms default.
+    const float attackTime = (kind == Pad)
+        ? juce::jmax (0.005f, readParam (params.attack, 0.4f))
+        : 0.002f;
+    cacheAttackRate = 1.0f / (attackTime * (float) sampleRate);
+    cacheDetuneCents = readParam (params.detune, 0.0f);
     cacheBursts = juce::jlimit (1, 4, (int) std::lround (readParam (params.bursts, 3.0f)));
     cacheSpreadSamples = (int) (readParam (params.spread, 12.0f) * 0.001 * sampleRate);
 
@@ -149,25 +175,6 @@ float DrumVoice::renderSample() noexcept
             return (body + clickS) * env;
         }
 
-        case Snare:
-        {
-            pitchEnv *= cachePitchDecayCoeff;
-            const float freq = cachePitch * (1.0f + 0.5f * pitchEnv);
-            phase1 += freq / sampleRate;
-            if (phase1 >= 1.0) phase1 -= 1.0;
-            const float p = (float) phase1;
-            const float tone = 1.0f - 4.0f * std::abs (p - 0.5f); // triangle
-
-            if (! attackDone) { env += cacheAttackRate; if (env >= 1.0f) { env = 1.0f; attackDone = true; } }
-            else env *= cacheDecayCoeff;
-            noiseEnv *= cacheNoiseDecayCoeff;
-            if (noiseEnv < 0.0001f) noiseEnv = 0.0f;
-            if (noiseEnv == 0.0f && attackDone && env < 0.0001f) done = true;
-
-            const float noise = random.nextFloat() * 2.0f - 1.0f;
-            return tone * env * (1.0f - cacheNoise) * 0.8f + noise * noiseEnv * cacheNoise;
-        }
-
         case Clap:
         {
             if (burstSamplesRemaining > 0)
@@ -187,7 +194,6 @@ float DrumVoice::renderSample() noexcept
         }
 
         case HatClosed:
-        case HatOpen:
         {
             if (! attackDone) { env += cacheAttackRate; if (env >= 1.0f) { env = 1.0f; attackDone = true; } }
             else env *= cacheDecayCoeff;
@@ -206,28 +212,7 @@ float DrumVoice::renderSample() noexcept
             return (metal + noise) * env * 0.5f;
         }
 
-        case PercA: // FM percussion / tuned tom (pitch envelope like a kick)
-        {
-            if (! attackDone) { env += cacheAttackRate; if (env >= 1.0f) { env = 1.0f; attackDone = true; } }
-            else env *= cacheDecayCoeff;
-            fmEnv *= cacheFmEnvCoeff;
-            if (attackDone && env < 0.0001f) done = true;
-
-            pitchEnv *= cachePitchDecayCoeff;
-            const float freq = cachePitch * (1.0f + cachePunch * pitchEnv);
-
-            const float modOut = std::sin (twoPi * phase2);
-            phase2 += freq * cacheFmRatio / sampleRate;
-            if (phase2 >= 1.0) phase2 -= std::floor (phase2);
-
-            const float carrier = std::sin (twoPi * phase1 + cacheFmAmount * fmEnv * modOut);
-            phase1 += freq / sampleRate;
-            if (phase1 >= 1.0) phase1 -= 1.0;
-
-            return carrier * env;
-        }
-
-        case PercB: // tuned metallic / tom (pitch envelope like a kick)
+        case Bass: // rolling techno bass: pitch envelope + blep osc + sub
         {
             if (! attackDone) { env += cacheAttackRate; if (env >= 1.0f) { env = 1.0f; attackDone = true; } }
             else env *= cacheDecayCoeff;
@@ -236,50 +221,55 @@ float DrumVoice::renderSample() noexcept
             pitchEnv *= cachePitchDecayCoeff;
             const float freq = cachePitch * (1.0f + cachePunch * pitchEnv);
 
-            float metal = 0.0f;
-            for (int k = 0; k < 4; ++k)
-            {
-                metalPhases[k] += freq * bellRatios[k] / sampleRate;
-                if (metalPhases[k] >= 1.0) metalPhases[k] -= 1.0;
-                metal += std::sin (twoPi * metalPhases[k]) < 0.0 ? -1.0f : 1.0f;
-            }
-            metal *= cacheMetallic / 4.0f;
-
-            const float tone = std::sin (twoPi * phase1) * (1.0f - cacheMetallic);
             phase1 += freq / sampleRate;
             if (phase1 >= 1.0) phase1 -= 1.0;
+            const float osc = blepOsc (cacheWaveform, phase1, freq, sampleRate);
 
-            return (metal + tone) * env * 0.6f;
+            phase2 += 0.5 * freq / sampleRate; // sub one octave below
+            if (phase2 >= 1.0) phase2 -= 1.0;
+            const float sub = (float) std::sin (twoPi * phase2);
+
+            return (osc * 0.7f + sub * 0.3f) * env;
         }
 
-        case Flex:
-        default:
+        case Pad: // nappe: slow attack + detuned blep saw stack
         {
             if (! attackDone) { env += cacheAttackRate; if (env >= 1.0f) { env = 1.0f; attackDone = true; } }
             else env *= cacheDecayCoeff;
             if (attackDone && env < 0.0001f) done = true;
+
+            const float ratioUp = std::exp2 ((double) cacheDetuneCents / 1200.0);
+            const float ratioDown = 1.0f / ratioUp;
 
             phase1 += cachePitch / sampleRate;
             if (phase1 >= 1.0) phase1 -= 1.0;
-            const float p = (float) phase1;
-            const float fdt = cachePitch / (float) sampleRate;
+            phase2 += cachePitch * ratioUp / sampleRate;
+            if (phase2 >= 1.0) phase2 -= 1.0;
+            metalPhases[0] += cachePitch * ratioDown / sampleRate;
+            if (metalPhases[0] >= 1.0) metalPhases[0] -= 1.0;
 
-            float osc = 0.0f;
-            switch (cacheWaveform)
-            {
-                case 1:  osc = 1.0f - 4.0f * std::abs (p - 0.5f); break; // triangle
-                case 2:  osc = 2.0f * p - 1.0f - polyBlep (p, fdt); break; // saw
-                case 3:  osc = p < 0.5f ? 1.0f : -1.0f;                    // square
-                         osc += polyBlep (p, fdt);
-                         osc -= polyBlep (std::fmod (p + 0.5f, 1.0f), fdt);
-                         break;
-                default: osc = std::sin (twoPi * p); break;               // sine
-            }
+            const float s1 = blepOsc (cacheWaveform, phase1, cachePitch, sampleRate);
+            const float s2 = blepOsc (cacheWaveform, phase2, cachePitch * ratioUp, sampleRate);
+            const float s3 = blepOsc (cacheWaveform, metalPhases[0], cachePitch * ratioDown, sampleRate);
+            return (s1 + s2 + s3) * (env / 3.0f);
+        }
 
-            const float noise = (random.nextFloat() * 2.0f - 1.0f) * cacheNoise;
-            return (osc * (1.0f - 0.5f * cacheNoise) + noise) * env;
+        case Lead: // lead: pitch envelope + blep osc
+        {
+            if (! attackDone) { env += cacheAttackRate; if (env >= 1.0f) { env = 1.0f; attackDone = true; } }
+            else env *= cacheDecayCoeff;
+            if (attackDone && env < 0.0001f) done = true;
+
+            pitchEnv *= cachePitchDecayCoeff;
+            const float freq = cachePitch * (1.0f + cachePunch * pitchEnv);
+
+            phase1 += freq / sampleRate;
+            if (phase1 >= 1.0) phase1 -= 1.0;
+            return blepOsc (cacheWaveform, phase1, freq, sampleRate) * env;
         }
     }
+
+    return 0.0f;
 }
 
 /** Sample playback: linear-interpolated reading with pitch, loop and
@@ -407,6 +397,8 @@ DrumEngine::DrumEngine (juce::AudioProcessorValueTreeState& p)
             else if (key == "fmAmount") vp.fmAmount = raw;
             else if (key == "fmRatio") vp.fmRatio = raw;
             else if (key == "waveform") vp.waveform = raw;
+            else if (key == "attack") vp.attack = raw;
+            else if (key == "detune") vp.detune = raw;
         }
 
         track.params = vp;

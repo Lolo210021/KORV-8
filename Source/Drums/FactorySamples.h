@@ -45,7 +45,7 @@ inline std::array<SampleDataPtr, numTracks> createFactorySamples (double sampleR
     });
 
     // 1 SNARE: 190 Hz tone + noise, short decay.
-    result[1] = makeSample ("Factory Snare", 0.2, [&] (double t)
+    result[1] = makeSample ("Factory Bass", 0.2, [&] (double t)
     {
         const float noise = random.nextFloat() * 2.0f - 1.0f;
         const float tone = (float) std::sin (twoPi * 190.0 * t) * 0.5f;
@@ -82,17 +82,17 @@ inline std::array<SampleDataPtr, numTracks> createFactorySamples (double sampleR
         });
     };
     result[3] = hat ("Factory Hat-C", 0.08, 0.02);
-    result[4] = hat ("Factory Hat-O", 0.4, 0.12);
+    result[4] = hat ("Factory Pad", 0.4, 0.12);
 
     // 5 PERC-A: short FM blip.
-    result[5] = makeSample ("Factory Perc-A", 0.3, [&] (double t)
+    result[5] = makeSample ("Factory Lead", 0.3, [&] (double t)
     {
         const double mod = 3.0 * std::exp (-t / 0.05) * std::sin (twoPi * 550.0 * t);
         return (float) (std::sin (twoPi * 220.0 * t + mod) * std::exp (-t / 0.12) * 0.6);
     });
 
     // 6 PERC-B: inharmonic bell.
-    result[6] = makeSample ("Factory Perc-B", 0.6, [&] (double t)
+    result[6] = makeSample ("Factory Lead 2", 0.6, [&] (double t)
     {
         double s = 0.0;
         for (const double ratio : { 1.0, 2.76, 5.4 })
@@ -101,7 +101,7 @@ inline std::array<SampleDataPtr, numTracks> createFactorySamples (double sampleR
     });
 
     // 7 FLEX: tonal saw blip.
-    result[7] = makeSample ("Factory Flex", 0.4, [&] (double t)
+    result[7] = makeSample ("Factory Bass 2", 0.4, [&] (double t)
     {
         const double phase = 110.0 * t - std::floor (110.0 * t);
         return (float) ((2.0 * phase - 1.0) * std::exp (-t / 0.2) * 0.4);

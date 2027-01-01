@@ -1,6 +1,6 @@
-# KORV-8 — Handoff Notes (restart point: v0.15.0)
+# KORV-8 — Handoff Notes (restart point: v0.16.0)
 
-Last verified checkpoint: **v0.15.0** — build green, **221/221 tests pass**,
+Last verified checkpoint: **v0.16.0** — build green, **221/221 tests pass**,
 `auval -v aumu Kor8 Lolo` → AU VALIDATION SUCCEEDED, AU installed in
 `~/Library/Audio/Plug-Ins/Components/KORV-8.component`, standalone in
 `/Applications/KORV-8.app`.
@@ -30,10 +30,11 @@ Bottom     : 16-step sequencer strip ALWAYS visible — track selector (8),
   4 voices/track, per-track volume/pan/mute/solo, UI trigger FIFO.
   Eight factory one-shot samples synthesized in memory at startup
   (`Drums/FactorySamples.h`, 100% royalty-free) back the SAMPLE source.
-  PERC-A/PERC-B have pitch-envelope params for tuned techno toms;
-  clap default decay 0.12 s. SEQUENCEUR page has a SOUND > button that
-  cycles each track's one-shots. Header is one unified console (124 px)
-  with the engine screen; DRUMS page is named SEQUENCEUR.
+  Clap default decay 0.12 s. SEQUENCEUR page SOUND button shows the
+  current sound name and cycles each track's one-shots (per-track
+  index, -1 = custom). Header is one unified pure-black console (124 px)
+  with big pixel PLAY/STOP; PRV/NXT mini preset browser in the console;
+  compact default window 1280x860.
   user WAV imports replace them. Default kick decay 0.25 s; kit kicks
   shortened in v0.14.0. Theme uses subtle dark greys (#080808/#111111/#1C1C1C/#454545) with white accents (restored in v0.14.1).
 - **Groovebox + sequencer audio** (`Source/Sequencer/Groovebox.h`):
@@ -44,8 +45,8 @@ Bottom     : 16-step sequencer strip ALWAYS visible — track selector (8),
   `SynthEngine::triggerNote()` with half-step auto-release gate.
   Block-quantized timing (constant offset); sample-accurate scheduling
   is a later phase. Pattern 1 = factory techno demo groove.
-- **Presets**: 58 factory (synth categories + 17 individual drum
-  one-shots; kits and Acid category removed),
+- **Presets**: 64 factory (synth categories + 23 individual track
+  one-shots; kits, Acid and the old drum tracks removed),
   user presets XML, favorites (FAV button + virtual "Favorites" category,
   persisted `Favorites.xml`). Preset values = denormalised
   "id=value,..." strings; drum params included, mute/solo excluded.
@@ -54,8 +55,11 @@ Bottom     : 16-step sequencer strip ALWAYS visible — track selector (8),
 
 - Parameter IDs stable; state version in `Parameters.h`
   (`currentStateVersion` = 8); migrations in `setStateInformation`.
-  v0.15.0 added optional drum params `drum.perca/percb.punch` and
-  `.pitchDecay` (old states load with defaults).
+  v0.16.0 track layout: KICK, BASS, CLAP, HAT-C, PAD, LEAD, LEAD 2,
+  BASS 2 (MIDI ch10 notes 36/38/39/42/46/45/48/50). New kinds
+  Bass/Pad/Lead share `blepOsc()`; pad has ATTACK/DETUNE params.
+  Old parameter IDs (drum.snare/perca/percb/flex/hato.*) no longer
+  exist — old states/user presets skip them gracefully.
   New params are optional children — old states load with defaults.
   Multi-osc defaults: osc2/3 level 0 → old patches bit-identical.
 - `oscillatorParamId (osc, key)` maps osc 0..2 + wave/tune/fine/level;
@@ -124,3 +128,8 @@ Website copies: `docs/screenshots/korv-8-{synth,drums,presets}.png`.
 - App icon: Assets/icon.icns injected into the standalone bundle by
   CMake post-build (Assets/Logo.png + dmg_artwork.png generated with a
   pure-Python PNG writer reusing the 3x5 PixelFont glyphs).
+
+## v0.16.0 distribution
+- GitHub release **v0.16.0** carries the small `KORV-8.dmg` (app +
+  fleche.png arrow + Applications symlink, small window layout).
+  The v0.15.0 DMG asset was deleted on user request.

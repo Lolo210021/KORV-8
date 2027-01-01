@@ -28,7 +28,7 @@ struct TrackDef
     int numSynthParams;
 };
 
-static const char* flexWaveforms[] = { "Sine", "Tri", "Saw", "Sqr" };
+static const char* synthWaveforms[] = { "Saw", "Tri", "Sqr", "Sin" };
 
 // ---- Per-track synth parameter tables ----------------------------------------
 // Each track is genuinely procedural; these parameters drive real DSP.
@@ -41,14 +41,6 @@ static const ParamDef kickParams[] = {
     { "click",      "CLICK",       0.0f,    1.0f,   0.2f,  1.0f },
     { "drive",      "DRIVE",       0.0f,    1.0f,   0.3f,  1.0f },
     { "tone",       "TONE",        200.0f, 8000.0f, 2000.0f, 0.4f },
-};
-
-static const ParamDef snareParams[] = {
-    { "pitch", "PITCH",  100.0f,  400.0f, 180.0f, 0.5f },
-    { "noise", "NOISE",    0.0f,    1.0f,   0.7f, 1.0f },
-    { "decay", "DECAY",    0.05f,   0.8f,   0.25f, 0.4f },
-    { "tone",  "TONE",    500.0f, 8000.0f, 3000.0f, 0.4f },
-    { "drive", "DRIVE",    0.0f,    1.0f,   0.2f, 1.0f },
 };
 
 static const ParamDef clapParams[] = {
@@ -68,58 +60,48 @@ static const ParamDef hatClosedParams[] = {
     { "drive",    "DRIVE",      0.0f,    1.0f,   0.1f, 1.0f },
 };
 
-static const ParamDef hatOpenParams[] = {
-    { "pitch",    "PITCH",    200.0f,  800.0f, 400.0f, 0.5f },
-    { "decay",    "DECAY",     0.1f,    2.0f,   0.5f, 0.4f },
-    { "tone",     "TONE",     2000.0f, 12000.0f, 7000.0f, 0.4f },
-    { "metallic", "METALLIC",   0.0f,    1.0f,   0.6f, 1.0f },
-    { "noise",    "NOISE",      0.0f,    1.0f,   0.4f, 1.0f },
-    { "drive",    "DRIVE",      0.0f,    1.0f,   0.1f, 1.0f },
+static const ParamDef bassParams[] = { // rolling techno bass (BASS / BASS 2)
+    { "pitch",      "PITCH",     30.0f,  150.0f,  55.0f, 0.5f },
+    { "punch",      "PUNCH",      1.0f,    4.0f,   2.0f, 1.0f },
+    { "pitchDecay", "PITCH DEC",  0.005f,  0.5f,   0.05f, 0.4f },
+    { "decay",      "DECAY",      0.05f,   1.5f,   0.25f, 0.4f },
+    { "waveform",   "WAVE",       0.0f,    3.0f,   0.0f, 1.0f, true, synthWaveforms, 4 },
+    { "tone",       "TONE",     200.0f, 8000.0f, 1200.0f, 0.4f },
+    { "drive",      "DRIVE",      0.0f,    1.0f,   0.3f, 1.0f },
 };
 
-static const ParamDef percAParams[] = { // FM percussion / tuned tom
-    { "pitch",    "PITCH",     80.0f,  800.0f, 220.0f, 0.5f },
-    { "punch",    "PUNCH",     1.0f,    4.0f,   1.0f, 1.0f },
-    { "pitchDecay", "PITCH DEC", 0.005f, 0.5f,   0.05f, 0.4f },
-    { "decay",    "DECAY",      0.05f,   1.0f,   0.3f, 0.4f },
-    { "fmAmount", "FM AMT",     0.0f,    8.0f,   3.0f, 0.5f },
-    { "fmRatio",  "FM RATIO",   0.5f,    8.0f,   2.5f, 0.5f },
-    { "tone",     "TONE",     500.0f, 8000.0f, 3000.0f, 0.4f },
-    { "drive",    "DRIVE",      0.0f,    1.0f,   0.2f, 1.0f },
+static const ParamDef padParams[] = { // nappe / pad (PAD)
+    { "pitch",      "PITCH",      80.0f,  400.0f, 130.0f, 0.5f },
+    { "attack",     "ATTACK",    0.01f,   2.0f,   0.4f, 0.4f },
+    { "decay",      "DECAY",      0.2f,   4.0f,   1.5f, 0.4f },
+    { "waveform",   "WAVE",       0.0f,    3.0f,   0.0f, 1.0f, true, synthWaveforms, 4 },
+    { "detune",     "DETUNE",     0.0f,   50.0f,  12.0f, 1.0f },
+    { "tone",       "TONE",     500.0f, 8000.0f, 2500.0f, 0.4f },
+    { "drive",      "DRIVE",      0.0f,    1.0f,   0.2f, 1.0f },
 };
 
-static const ParamDef percBParams[] = { // tuned metallic percussion / tom
-    { "pitch",    "PITCH",    100.0f, 1000.0f, 330.0f, 0.5f },
-    { "punch",    "PUNCH",     1.0f,    4.0f,   1.0f, 1.0f },
-    { "pitchDecay", "PITCH DEC", 0.005f, 0.5f,   0.05f, 0.4f },
-    { "decay",    "DECAY",      0.05f,   1.5f,   0.5f, 0.4f },
-    { "metallic", "METALLIC",   0.0f,    1.0f,   0.7f, 1.0f },
-    { "tone",     "TONE",     1000.0f, 10000.0f, 5000.0f, 0.4f },
-    { "drive",    "DRIVE",      0.0f,    1.0f,   0.2f, 1.0f },
-};
-
-static const ParamDef flexParams[] = { // flexible tonal/noise percussion
-    { "pitch",    "PITCH",     50.0f,  800.0f, 110.0f, 0.5f },
-    { "decay",    "DECAY",      0.05f,   2.0f,   0.5f, 0.4f },
-    { "waveform", "WAVE",       0.0f,    3.0f,   0.0f, 1.0f, true, flexWaveforms, 4 },
-    { "noise",    "NOISE",      0.0f,    1.0f,   0.2f, 1.0f },
-    { "tone",     "TONE",     200.0f, 8000.0f, 2000.0f, 0.4f },
-    { "drive",    "DRIVE",      0.0f,    1.0f,   0.2f, 1.0f },
+static const ParamDef leadParams[] = { // leads (LEAD / LEAD 2)
+    { "pitch",      "PITCH",    100.0f,  800.0f, 220.0f, 0.5f },
+    { "punch",      "PUNCH",     1.0f,    4.0f,   1.5f, 1.0f },
+    { "pitchDecay", "PITCH DEC", 0.005f,  0.5f,   0.03f, 0.4f },
+    { "decay",      "DECAY",     0.05f,   1.0f,   0.2f, 0.4f },
+    { "waveform",   "WAVE",      0.0f,    3.0f,   2.0f, 1.0f, true, synthWaveforms, 4 },
+    { "tone",       "TONE",    1000.0f, 10000.0f, 4000.0f, 0.4f },
+    { "drive",      "DRIVE",     0.0f,    1.0f,   0.25f, 1.0f },
 };
 
 // Kind values mirror DrumVoice::Kind (keep in sync!).
-enum TrackKind { kindKick = 0, kindSnare, kindClap, kindHatClosed,
-                 kindHatOpen, kindPercA, kindPercB, kindFlex };
+enum TrackKind { kindKick = 0, kindClap, kindHatClosed, kindBass, kindPad, kindLead };
 
 static const TrackDef trackDefs[] = {
-    { "kick",  "KICK",   kindKick,      36, kickParams,      7 },
-    { "snare", "SNARE",  kindSnare,     38, snareParams,     5 },
-    { "clap",  "CLAP",   kindClap,      39, clapParams,      5 },
+    { "kick",  "KICK",   kindKick,      36, kickParams,  7 },
+    { "bass",  "BASS",   kindBass,      38, bassParams,  7 },
+    { "clap",  "CLAP",   kindClap,      39, clapParams,  5 },
     { "hatc",  "HAT-C",  kindHatClosed, 42, hatClosedParams, 6 },
-    { "hato",  "HAT-O",  kindHatOpen,   46, hatOpenParams,   6 },
-    { "perca", "PERC-A", kindPercA,     45, percAParams,     8 },
-    { "percb", "PERC-B", kindPercB,     48, percBParams,     7 },
-    { "flex",  "FLEX",   kindFlex,      50, flexParams,      6 },
+    { "pad",   "PAD",    kindPad,       46, padParams,   7 },
+    { "lead",  "LEAD",   kindLead,      45, leadParams,  7 },
+    { "lead2", "LEAD 2", kindLead,      48, leadParams,  7 },
+    { "bass2", "BASS 2", kindBass,      50, bassParams,  7 },
 };
 
 inline constexpr int numTracks = 8;

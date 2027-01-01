@@ -227,7 +227,7 @@ private:
     PixelPanel drumTrackPanel { "Track" };
     PixelPanel drumSoundPanel { "Sound" };
     Korv::UI::PixelTrackSelector trackSelector { Korv::Drums::numTracks,
-        juce::StringArray { "KICK", "SNARE", "CLAP", "HAT-C", "HAT-O", "PERC-A", "PERC-B", "FLEX" } };
+        juce::StringArray { "KICK", "BASS", "CLAP", "HAT-C", "PAD", "LEAD", "LEAD 2", "BASS 2" } };
     PixelButton triggerButton { "TRIGGER" }, drumSoundButton { "SOUND >" };
     PixelButton drumMuteButton { "MUTE" }, drumSoloButton { "SOLO" };
     PixelButton loadSampleButton { "LOAD" };
@@ -254,7 +254,7 @@ private:
     // ---- SEQUENCER strip (always visible at the bottom, 16 steps) -------------------
     juce::Component seqPage;
     Korv::UI::PixelTrackSelector seqTrackSelector { Korv::Groovebox::numLanes,
-        juce::StringArray { "KICK", "SNARE", "CLAP", "HAT-C", "HAT-O", "PERC-A", "PERC-B", "FLEX", "SYNTH" } };
+        juce::StringArray { "KICK", "BASS", "CLAP", "HAT-C", "PAD", "LEAD", "LEAD 2", "BASS 2", "SYNTH" } };
     PixelButton seqLockButton { "P-LOCK" }, seqClearButton { "CLEAR" };
     PixelDisplay seqStatusDisplay;
     std::array<Korv::UI::PixelStepButton, Korv::Groovebox::maxSteps> seqSteps;

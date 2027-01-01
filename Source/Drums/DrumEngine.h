@@ -28,7 +28,7 @@ namespace Korv::Drums
 class DrumVoice
 {
 public:
-    enum Kind { Kick = 0, Snare, Clap, HatClosed, HatOpen, PercA, PercB, Flex };
+    enum Kind { Kick = 0, Clap, HatClosed, Bass, Pad, Lead };
 
     /** Parameter binding: each track binds the refs its kind uses. */
     struct Params
@@ -49,6 +49,8 @@ public:
         const std::atomic<float>* fmAmount = nullptr;
         const std::atomic<float>* fmRatio = nullptr;
         const std::atomic<float>* waveform = nullptr;
+        const std::atomic<float>* attack = nullptr;
+        const std::atomic<float>* detune = nullptr;
         // Sampler controls (sample playback mode).
         const std::atomic<float>* sampPitch = nullptr;
         const std::atomic<float>* sampLoop = nullptr;
@@ -128,6 +130,7 @@ private:
     float cacheNoiseDecayCoeff = 0.999f, cacheBurstDecayCoeff = 0.999f;
     float cacheAttackRate = 0.01f, cacheClickDecayCoeff = 0.99f;
     int cacheBursts = 3, cacheSpreadSamples = 500, cacheWaveform = 0;
+    float cacheDetuneCents = 0.0f;
     float cacheSampStep = 1.0f;
     int cacheSampLoop = 0, cacheSampReverse = 0;
 

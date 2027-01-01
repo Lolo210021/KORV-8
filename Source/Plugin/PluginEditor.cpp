@@ -18,7 +18,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     drumSoundIndices.fill (-1);
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
-    subtitleLabel.setText ("GROOVEBOX  V0.15.0", juce::dontSendNotification);
+    subtitleLabel.setText ("GROOVEBOX  V0.16.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (10.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);

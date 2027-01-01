@@ -1051,16 +1051,15 @@ int main()
                    + juce::String (lateRate * 44100.0f, 1) + " Hz)");
         }
 
-        // 5b. Tuned tom (PERC-A): pitch envelope gives a punchy techno attack.
+        // 5b. Bass track: pitch envelope gives a punchy techno attack.
         {
             auto proc = makeDrumProc();
-            setParamValue (*proc, Korv::Drums::parameterId (5, "pitch"), 200.0f);
-            setParamValue (*proc, Korv::Drums::parameterId (5, "punch"), 3.0f);
-            setParamValue (*proc, Korv::Drums::parameterId (5, "pitchDecay"), 0.05f);
-            setParamValue (*proc, Korv::Drums::parameterId (5, "fmAmount"), 0.0f);
-            setParamValue (*proc, Korv::Drums::parameterId (5, "decay"), 1.0f);
+            setParamValue (*proc, Korv::Drums::parameterId (1, "pitch"), 110.0f);
+            setParamValue (*proc, Korv::Drums::parameterId (1, "punch"), 3.0f);
+            setParamValue (*proc, Korv::Drums::parameterId (1, "pitchDecay"), 0.05f);
+            setParamValue (*proc, Korv::Drums::parameterId (1, "decay"), 1.0f);
             juce::MidiBuffer midi;
-            midi.addEvent (juce::MidiMessage::noteOn (10, 45, 0.9f), 0);
+            midi.addEvent (juce::MidiMessage::noteOn (10, 38, 0.9f), 0);
 
             float peak = 0.0f; bool finite = true;
             juce::AudioBuffer<float> buf (2, 512);
@@ -1085,7 +1084,7 @@ int main()
             const float earlyRate = (float) earlyCross / (2.0f * 512.0f);
             const float lateRate  = (float) lateCross / (10.0f * 512.0f);
             check (finite && earlyRate > lateRate * 1.5f,
-                   "tom pitch envelope falls (crossing rate "
+                   "bass pitch envelope falls (crossing rate "
                    + juce::String (earlyRate * 44100.0f, 1) + " Hz -> "
                    + juce::String (lateRate * 44100.0f, 1) + " Hz)");
         }
@@ -1142,7 +1141,7 @@ int main()
         gb.toggleLock (0, 0, 7);
         check (gb.isStepActive (0, 0, 3) && gb.isStepActive (0, 0, 7),
                "steps toggle on for the selected track");
-        check (! gb.isStepActive (0, 1, 3), "other tracks stay untouched");
+        check (! gb.isStepActive (0, 6, 3), "other tracks stay untouched");
         check (gb.hasLock (0, 0, 7) && ! gb.hasLock (0, 0, 3),
                "P-Locks toggle independently of steps");
         gb.toggleStep (0, 0, 3);

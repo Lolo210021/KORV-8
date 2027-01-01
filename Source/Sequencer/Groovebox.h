@@ -222,8 +222,9 @@ private:
     }
 
     /** Factory demo pattern (pattern 1): a classic techno groove —
-        four-on-the-floor kick, offbeat open hats, clap on 2 & 4, 16th
-        offbeat closed hats and a rolling A1 bassline on the synth lane. */
+        four-on-the-floor kick, clap on 2 & 4, offbeat closed hats,
+        offbeat rolling BASS 2, a pad swell and a rolling A1 bassline
+        on the synth lane. */
     void loadFactoryDemoPattern() noexcept
     {
         const int pat = 0;
@@ -234,12 +235,12 @@ private:
         };
 
         on (0, { 0, 4, 8, 12 });          // KICK: four on the floor
+        on (1, { 3, 11 });                // BASS: syncopated answers
         on (2, { 4, 12 });                // CLAP: beats 2 & 4
         on (3, { 1, 3, 5, 7, 9, 11, 13, 15 }); // HAT-C: offbeat 16ths
-        on (4, { 2, 6, 10, 14 });         // HAT-O: offbeat 8ths
-        on (5, { 7, 15 });                // PERC-A
-        on (6, { 11 });                   // PERC-B
-        on (7, { 13 });                   // FLEX
+        on (4, { 0 });                    // PAD: one swell per bar
+        on (5, { 7, 15 });                // LEAD: sparse stabs
+        on (7, { 2, 6, 10, 14 });         // BASS 2: offbeat rolling bass
 
         // Synth bassline (lane 8), A1 = MIDI 33.
         const std::pair<int, int> bassline[] = {

@@ -1,5 +1,35 @@
 # KORV-8 — Changelog
 
+## [0.16.0] — New track layout, black transport banner, small DMG (2027-01-09)
+
+### Transport & compact UI
+- Header console is now a big pure-black banner with large pixel-font
+  PLAY/STOP buttons (PixelButton::pixelText).
+- Compact default window 1280x860 (min 1180x840), tighter drum panel.
+- Simpler sound choice: the SOUND button displays the current track
+  sound name; each click cycles that track's one-shots (per-track index).
+- Mini preset browser in the console: PRV/NXT buttons next to the
+  preset display (step within the current category).
+
+### New track layout (user request)
+- Tracks are now: KICK, BASS, CLAP, HAT-C, PAD, LEAD, LEAD 2, BASS 2
+  (2 bass, 1 pad/nappe, 2 lead). SNARE, HAT-O, PERC-A/B and FLEX removed.
+- New DSP kinds Bass/Pad/Lead with a shared PolyBLEP oscillator
+  (saw/tri/square/sine): bass = pitch envelope + sub octave,
+  pad = slow attack + detuned 3-osc stack (ATTACK/DETUNE params),
+  lead = pitch envelope. New parameter IDs drum.bass/bass2/pad/lead/lead2.*
+  (old states keep defaults; unknown IDs are skipped on preset load).
+- 23 individual track one-shots (5 kicks, 2 claps, 2 hats, 4+2 bass,
+  3 pad, 3+2 lead); factory library now 64 presets, all distinct.
+- Demo pattern updated: offbeat rolling BASS 2, pad swell, lead stabs.
+
+### Small DMG with arrow
+- New minimal DMG: KORV-8.app + fleche.png arrow + Applications symlink
+  in a small window (no empty artwork background). Published as GitHub
+  release v0.16.0; the old v0.15.0 DMG asset was removed.
+- Note: this Finder still refuses background pictures, so the arrow
+  ships as an image file positioned between the icons.
+
 ## [0.15.0] — Unified console, individual drum sounds, DMG release (2027-01-09)
 
 ### Unified header console
