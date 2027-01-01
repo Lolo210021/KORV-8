@@ -187,7 +187,7 @@ private:
 
             g.setColour (rowIsSelected ? activeInvert
                                        : (e->isFactory ? textSecondary : textPrimary));
-            g.setFont (Korv::Theme::uiFont (13.0f, rowIsSelected));
+            g.setFont (Korv::Theme::uiFont (14.0f, rowIsSelected));
             g.drawText (e->name, 24, 0, width - 44, height,
                         juce::Justification::centredLeft, true);
         }

@@ -18,7 +18,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
     subtitleLabel.setText (juce::String ("HYBRID GROOVEBOX  ") + Korv::Theme::middot()
-                               + "  v0.11.0", juce::dontSendNotification);
+                               + "  v0.12.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (11.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
@@ -319,6 +319,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     for (int i = 0; i < Korv::Groovebox::maxSteps; ++i)
     {
         seqSteps[i].setStepNumber (i + 1);
+        seqSteps[i].setBeatMarker (i % 4 == 0);
         seqSteps[i].onClick = [this, i]
         {
             const int pat = processor.groovebox.getPattern();
@@ -366,8 +367,8 @@ void Korv8AudioProcessorEditor::styleLabel (juce::Label& l, const juce::String& 
                                             juce::Component& parent)
 {
     l.setText (text, juce::dontSendNotification);
-    l.setFont (Korv::Theme::uiFont (10.0f));
-    l.setColour (juce::Label::textColourId, textSecondary);
+    l.setFont (Korv::Theme::uiFont (12.0f));
+    l.setColour (juce::Label::textColourId, Korv::Theme::labelText);
     l.setJustificationType (juce::Justification::centred);
     parent.addAndMakeVisible (l);
 }
@@ -882,6 +883,11 @@ void Korv8AudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (textSecondary);
     for (int i = 0; i < 4; ++i)
         g.fillRect (22 + i * 8, 46, 5, 5);
+
+    // Group separators: clean visual hierarchy in the top bar.
+    g.setColour (border);
+    for (const int x : { 144, 404, 536, 690, 840, 938 })
+        g.drawLine ((float) x, 14.0f, (float) x, 62.0f, 1.0f);
 }
 
 void Korv8AudioProcessorEditor::resized()
@@ -912,7 +918,7 @@ void Korv8AudioProcessorEditor::resized()
     masterLabel.setBounds (right);
 
     // ---- Bottom: 16-step sequencer strip (always visible) -----------------------------
-    seqPage.setBounds (area.removeFromBottom (148).reduced (14, 6));
+    seqPage.setBounds (area.removeFromBottom (160).reduced (14, 6));
 
     // ---- Center: engine screen + hardware engine selector + engine page ----------------
     auto content = area.reduced (14);
@@ -940,8 +946,8 @@ void Korv8AudioProcessorEditor::resized()
         constexpr int gap = 6;
         const int cellW = (r.getWidth() - 15 * gap) / 16;
         for (int i = 0; i < 16; ++i)
-            seqSteps[i].setBounds (r.getX() + i * (cellW + gap), r.getY(), cellW, 48);
-        r.removeFromTop (48);
+            seqSteps[i].setBounds (r.getX() + i * (cellW + gap), r.getY(), cellW, 56);
+        r.removeFromTop (56);
         r.removeFromTop (6);
 
         // Status row: pattern/step readout, voices, track LEDs, lock/clear, status.
@@ -972,7 +978,7 @@ void Korv8AudioProcessorEditor::resized()
 
         // Left panel: trigger, meter, volume/pan, mute/solo.
         {
-            auto lp = left.reduced (12);
+            auto lp = left.reduced (14);
             lp.removeFromTop (26); // caption
             triggerButton.setBounds (lp.removeFromTop (42).reduced (0, 2));
             lp.removeFromTop (10);
@@ -1013,9 +1019,9 @@ void Korv8AudioProcessorEditor::resized()
 
         // Right panel: up to 7 synth parameter knobs in 2 rows (4 + 3).
         {
-            auto sp = r.reduced (12);
+            auto sp = r.reduced (14);
             sp.removeFromTop (26); // caption
-            constexpr int gap = 10;
+            constexpr int gap = 14;
             const int slotW = (sp.getWidth() - 3 * gap) / 4;
             const int rowH = (sp.getHeight() - gap) / 2;
 
@@ -1035,7 +1041,7 @@ void Korv8AudioProcessorEditor::resized()
     // ---- SYNTH page layout ----------------------------------------------------------------
     {
         auto sp = synthPage.getLocalBounds();
-        constexpr int gap = 10;
+        constexpr int gap = 14;
 
         auto topRow = sp.removeFromTop (juce::roundToInt ((float) sp.getHeight() * 0.52f));
         sp.removeFromTop (gap);
@@ -1078,7 +1084,7 @@ void Korv8AudioProcessorEditor::resized()
         // Oscillator panel: osc selector, waveform buttons + display,
         // 6 knobs (LEVEL/TUNE/FINE/SUB/NOISE/GLIDE), noise color.
         {
-            auto r = oscR.reduced (12);
+            auto r = oscR.reduced (14);
             r.removeFromTop (24); // caption
 
             auto selRow = r.removeFromTop (26);
@@ -1107,7 +1113,7 @@ void Korv8AudioProcessorEditor::resized()
 
         // FM panel: 2 rows of 3 knobs
         {
-            auto r = fmR.reduced (12);
+            auto r = fmR.reduced (14);
             r.removeFromTop (24); // caption
             const int rowH = (r.getHeight() - 8) / 2;
 
@@ -1127,7 +1133,7 @@ void Korv8AudioProcessorEditor::resized()
 
         // Output panel
         {
-            auto r = outputR.reduced (12);
+            auto r = outputR.reduced (14);
             r.removeFromTop (24);
             auto knobCell = r.removeFromTop (r.getHeight() - 74);
             placeKnob (knobCell, volumeLabel, volumeKnob);
@@ -1137,7 +1143,7 @@ void Korv8AudioProcessorEditor::resized()
 
         // Filter panel: type buttons, 3 knobs, then 2 filter-env knobs
         {
-            auto r = filterR.reduced (12);
+            auto r = filterR.reduced (14);
             r.removeFromTop (24);
             placeButtonRow (r.removeFromTop (42), filterTypeLabel, filterTypeButtons);
             r.removeFromTop (8);
@@ -1157,7 +1163,7 @@ void Korv8AudioProcessorEditor::resized()
 
         // Envelope panel: 4 knobs + envelope display
         {
-            auto r = envR.reduced (12);
+            auto r = envR.reduced (14);
             r.removeFromTop (24);
             auto displayR = r.removeFromRight (r.getWidth() * 32 / 100);
             r.removeFromRight (gap);
@@ -1200,7 +1206,7 @@ void Korv8AudioProcessorEditor::resized()
 
         // Preset list + controls (inside the presets panel)
         {
-            auto p = rightArea.reduced (12);
+            auto p = rightArea.reduced (14);
             p.removeFromTop (26); // caption
 
             auto bottom = p.removeFromBottom (118);

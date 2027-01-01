@@ -62,7 +62,7 @@ public:
         {
             auto subArea = bounds.reduced (8, 2).removeFromBottom (16);
             g.setColour (fgDim);
-            g.setFont (juce::Font (juce::FontOptions (11.0f, juce::Font::bold)));
+            g.setFont (Theme::uiFont (12.0f));
             g.drawText (subText, subArea, juce::Justification::centred, false);
         }
     }

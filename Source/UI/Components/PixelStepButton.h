@@ -37,6 +37,9 @@ public:
         if (probability != p) { probability = p; repaint(); } }
     void setStepNumber (int n) { if (stepNumber != n) { stepNumber = n; repaint(); } }
 
+    /** Beat marker: small tick on top of every 4th step (orientation). */
+    void setBeatMarker (bool b) { if (beatMarker != b) { beatMarker = b; repaint(); } }
+
     /** Small footer readout (e.g. the MIDI note of a synth step). */
     void setFooterText (const juce::String& t)
     {
@@ -83,11 +86,19 @@ public:
 
         const auto fg = active ? Theme::activeInvert : Theme::textSecondary;
 
+        // Beat marker tick (every 4th step), hardware-style orientation.
+        if (beatMarker)
+        {
+            g.setColour (playing ? Theme::active : Theme::textSecondary);
+            const int cx = bounds.getCentreX();
+            g.fillRect (cx - 4, bounds.getY() + 2, 8, 2);
+        }
+
         // Step number (pixel font, hardware readout style).
         if (stepNumber > 0)
         {
             PixelFont::drawText (g, juce::String (stepNumber),
-                                 bounds.getX() + 5, bounds.getY() + 5, 2, fg);
+                                 bounds.getX() + 5, bounds.getY() + 7, 2, fg);
         }
 
         // Active glyph: black pixel square pattern in the centre.
@@ -140,6 +151,7 @@ private:
     bool active = false, accent = false, playing = false, selected = false, hasLocks = false;
     float probability = 1.0f;
     int stepNumber = 0;
+    bool beatMarker = false;
     juce::String footer;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PixelStepButton)

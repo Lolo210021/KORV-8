@@ -1,5 +1,28 @@
 # KORV-8 — Changelog
 
+## [0.12.0] — Readability-focused interface redesign (2027-01-08)
+
+Interface redesign pass focused on readability while keeping the
+monochrome pixel-art hardware identity. Design research applied
+(Elektron-style consistent knob/value alignment, strong visual
+feedback, flat hierarchy).
+
+### Readability
+- Parameter labels: 12 px bold with a brighter label colour (#D0D0D0);
+  secondary text brightened (#B0B0B0); borders strengthened (#454545).
+- Panel captions 12 px, button text 13 px, display subtexts 12 px,
+  preset list 14 px.
+- More breathing room: larger gaps and panel padding throughout.
+- Top bar: group separators for a clean visual hierarchy.
+
+### Sequencer
+- Larger step cells (56 px) with beat-marker ticks on every 4th step
+  (1, 5, 9, 13) for hardware-style orientation.
+
+### Assets
+- All visual assets are created in-house: custom 3x5 PixelFont, pixel
+  components, logo and palette — no third-party assets.
+
 ## [0.11.0] — Standalone groovebox focus, retuned kits & new presets (2027-01-07)
 
 KORV-8 is now positioned primarily as a **standalone techno groovebox

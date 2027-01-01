@@ -17,7 +17,7 @@ public:
     explicit PixelPanel (const juce::String& title)
     {
         caption.setText (title.toUpperCase(), juce::dontSendNotification);
-        caption.setFont (Theme::uiFont (11.0f));
+        caption.setFont (Theme::uiFont (12.0f));
         caption.setColour (juce::Label::textColourId, Theme::textSecondary);
         caption.setJustificationType (juce::Justification::left);
         addAndMakeVisible (caption);
