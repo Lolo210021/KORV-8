@@ -65,6 +65,10 @@ public:
     void stop() noexcept { active = false; }
     juce::uint32 getOrder() const noexcept { return order; }
 
+    /** Per-voice decay override in seconds (P-Locks); -1 = use the
+        track's decay parameter. */
+    void setDecayOverride (float seconds) noexcept { decayOverrideSeconds = seconds; }
+
     /** Attaches (or detaches with nullptr) sample playback to this voice.
         Called on the audio thread at trigger time. The engine keeps all
         loaded samples alive, so the raw pointer is safe to use. */
@@ -97,6 +101,7 @@ private:
     // is safe on the audio thread without locking.
     const SampleData* sample = nullptr;
     double samplePos = -1.0;
+    float decayOverrideSeconds = -1.0f;
 
     double sampleRate = 44100.0;
     double phase1 = 0.0, phase2 = 0.0;
@@ -148,7 +153,7 @@ public:
     void renderBlock (juce::AudioBuffer<float>& buffer, const juce::MidiBuffer& midi);
 
     /** UI audition trigger (message thread): queued lock-free. */
-    void pushTrigger (int track, float velocity);
+    void pushTrigger (int track, float velocity, float decaySeconds = -1.0f);
 
     /** Attaches a loaded sample to a track (message thread only).
         The track still needs its Source parameter set to "Sample".
@@ -178,10 +183,10 @@ public:
     static constexpr int voicesPerTrack = 4;
 
 private:
-    struct TriggerEvent { int track; float velocity; };
+    struct TriggerEvent { int track; float velocity; float decaySeconds = -1.0f; };
 
     void renderRange (juce::AudioBuffer<float>& buffer, int start, int count, bool anySolo);
-    void triggerTrackInternal (int track, float velocity);
+    void triggerTrackInternal (int track, float velocity, float decaySeconds = -1.0f);
     float trackGain (int track, bool anySolo) const noexcept;
 
     juce::AudioProcessorValueTreeState& parameters;

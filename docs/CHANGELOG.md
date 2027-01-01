@@ -1,5 +1,24 @@
 # KORV-8 — Changelog
 
+## [0.13.0] — Audible P-Locks & app installed in /Applications (2027-01-09)
+
+Parameter locks now actually change the sound, and the standalone app
+is installed in the Applications folder.
+
+### Audible P-Locks (drum tracks)
+- In P-LOCK mode, clicking a step captures the track's current **decay**
+  value as that step's override; clicking again clears it.
+- Locked steps queue their decay override through the lock-free trigger
+  path and each voice applies it for its own envelope — verified
+  audibly: short locked decay leaves the tail silent (~0.0003 peak),
+  long locked decay keeps it audible (~0.42 peak) ~450 ms after the hit.
+- Status readout shows "P-LOCK DECAY" mode. Synth-lane and other
+  parameters can join the lock system in later phases.
+
+### Standalone app
+- `KORV-8.app` installed in `/Applications` (ad-hoc signed, ready to
+  launch as a groovebox).
+
 ## [0.12.0] — Readability-focused interface redesign (2027-01-08)
 
 Interface redesign pass focused on readability while keeping the

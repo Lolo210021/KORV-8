@@ -34,7 +34,13 @@ public:
     {
         for (int p = 0; p < numPatterns; ++p)
             for (int s = 0; s < maxSteps; ++s)
+            {
                 synthNotes[p][s] = 60; // middle C default for new synth steps
+                for (int l = 0; l < numLanes; ++l)
+                    lockValues[p][l][s] = -1.0f;
+            }
+        for (auto& v : pendingDecayValues)
+            v = -1.0f;
         loadFactoryDemoPattern();
     }
 
@@ -55,6 +61,8 @@ public:
         needsInitialTrigger = false;
         pendingDrumMask.store (0);
         pendingSynthNote.store (-1);
+        for (auto& v : pendingDecayValues)
+            v = -1.0f;
     }
 
     bool isPlaying() const noexcept { return playing.load(); }
@@ -129,7 +137,32 @@ public:
     void toggleLock (int pat, int lane, int step) noexcept
     {
         if (isInside (pat, lane, step))
+        {
             locks[pat][lane][step] = ! locks[pat][lane][step];
+            if (! locks[pat][lane][step])
+                lockValues[pat][lane][step] = -1.0f;
+        }
+    }
+
+    /** Sets a parameter-lock on a step with its override value (in
+        seconds for the decay parameter; -1 clears the lock). */
+    void setLock (int pat, int lane, int step, bool on, float valueSeconds) noexcept
+    {
+        if (! isInside (pat, lane, step))
+            return;
+        locks[pat][lane][step] = on;
+        lockValues[pat][lane][step] = on ? valueSeconds : -1.0f;
+    }
+
+    float getLockValue (int pat, int lane, int step) const noexcept
+    {
+        return isInside (pat, lane, step) ? lockValues[pat][lane][step].load() : -1.0f;
+    }
+
+    /** Drains the queued decay override of a drum track (-1 = none). */
+    float consumeDecay (int track) noexcept
+    {
+        return (track >= 0 && track < numTracks) ? pendingDecayValues[track].exchange (-1.0f) : -1.0f;
     }
 
     int getSynthNote (int pat, int step) const noexcept
@@ -157,6 +190,7 @@ public:
             {
                 steps[pat][l][s] = false;
                 locks[pat][l][s] = false;
+                lockValues[pat][l][s] = -1.0f;
             }
     }
 
@@ -180,6 +214,11 @@ private:
 
         if (steps[pat][synthLane][step].load())
             pendingSynthNote = synthNotes[pat][step].load();
+
+        // Audible P-Locks: locked drum steps queue their decay override.
+        for (int t = 0; t < numTracks; ++t)
+            if (locks[pat][t][step] && (mask & (1u << t)) != 0)
+                pendingDecayValues[t] = lockValues[pat][t][step].load();
     }
 
     /** Factory demo pattern (pattern 1): a classic techno groove —
@@ -222,12 +261,14 @@ private:
 
     std::atomic<juce::uint32> pendingDrumMask { 0 };
     std::atomic<int> pendingSynthNote { -1 };
+    std::atomic<float> pendingDecayValues[numTracks]; // -1 = no override
 
     bool needsInitialTrigger = false; // audio thread only
     double stepAccumulator = 0.0;     // audio thread only
 
     std::atomic<bool> steps[numPatterns][numLanes][maxSteps] {};
     bool locks[numPatterns][numLanes][maxSteps] = {}; // message thread only
+    std::atomic<float> lockValues[numPatterns][numLanes][maxSteps] {}; // seconds, -1 = none
     std::atomic<int> synthNotes[numPatterns][maxSteps] {};
 };
 

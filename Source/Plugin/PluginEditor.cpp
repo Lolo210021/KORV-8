@@ -18,7 +18,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
     subtitleLabel.setText (juce::String ("HYBRID GROOVEBOX  ") + Korv::Theme::middot()
-                               + "  v0.12.0", juce::dontSendNotification);
+                               + "  v0.13.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (11.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
@@ -322,11 +322,30 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
         seqSteps[i].setBeatMarker (i % 4 == 0);
         seqSteps[i].onClick = [this, i]
         {
-            const int pat = processor.groovebox.getPattern();
+            auto& gb = processor.groovebox;
+            const int pat = gb.getPattern();
             if (seqLockMode)
-                processor.groovebox.toggleLock (pat, seqSelectedTrack, i);
+            {
+                // P-Locks (drum lanes): toggle a decay override that
+                // captures the track's current decay parameter value.
+                if (seqSelectedTrack < Korv::Groovebox::numTracks)
+                {
+                    if (gb.hasLock (pat, seqSelectedTrack, i))
+                        gb.setLock (pat, seqSelectedTrack, i, false, 0.0f);
+                    else
+                    {
+                        float dec = 0.3f;
+                        if (auto* p = processor.parameters.getRawParameterValue (
+                                Korv::Drums::parameterId (seqSelectedTrack, "decay")))
+                            dec = p->load();
+                        gb.setLock (pat, seqSelectedTrack, i, true, dec);
+                    }
+                }
+            }
             else
-                processor.groovebox.toggleStep (pat, seqSelectedTrack, i);
+            {
+                gb.toggleStep (pat, seqSelectedTrack, i);
+            }
             refreshSequencerGrid();
         };
         // Mouse wheel edits the note of synth-lane steps.
@@ -698,7 +717,7 @@ void Korv8AudioProcessorEditor::updateSequencerStatus()
                                        : juce::String (Korv::Drums::getTrackDef (seqSelectedTrack).name);
     seqStatusDisplay.setSubText (trackName
                                  + "  " + dot + "  "
-                                 + (seqLockMode ? "P-LOCK MODE" : "STEP MODE")
+                                 + (seqLockMode ? "P-LOCK DECAY" : "STEP MODE")
                                  + (gb.isPlaying() ? "" : "  " + dot + "  STOPPED"));
 }
 

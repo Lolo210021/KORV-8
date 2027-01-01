@@ -1279,6 +1279,62 @@ int main()
         wavFile.deleteFile();
     }
 
+    // ---- 20. Audible P-Locks (per-step decay overrides) -----------------------
+    std::cout << "\n-- Audible P-Locks\n";
+    {
+        // Renders one kick hit with a P-Lock decay override and measures
+        // the peak late in the note (blocks 35-45, ~400-520 ms).
+        auto renderLatePeak = [] (float lockDecay)
+        {
+            Korv8AudioProcessor proc;
+            proc.prepareToPlay (44100.0, 512);
+            auto& gb = proc.groovebox;
+            gb.clearPattern (0);
+            gb.toggleStep (0, 0, 0); // kick on step 1 only
+            gb.setLock (0, 0, 0, true, lockDecay);
+            gb.start();
+
+            juce::AudioBuffer<float> buf (2, 512);
+            juce::MidiBuffer empty;
+            float latePeak = 0.0f;
+            for (int b = 0; b < 45; ++b)
+            {
+                buf.clear();
+                proc.processBlock (buf, empty);
+                if (b >= 35)
+                    latePeak = juce::jmax (latePeak, bufferPeak (buf));
+            }
+            gb.stop();
+            return latePeak;
+        };
+
+        const float shortTail = renderLatePeak (0.05f);
+        const float longTail = renderLatePeak (1.2f);
+        check (shortTail < 0.001f, "P-Lock short decay: tail silent late (peak "
+                                   + juce::String (shortTail, 5) + ")");
+        check (longTail > 0.005f, "P-Lock long decay: tail audible late (peak "
+                                  + juce::String (longTail, 4) + ")");
+
+        // Lock data path: locked step queues its decay override.
+        {
+            Korv8AudioProcessor proc;
+            proc.prepareToPlay (44100.0, 512);
+            auto& gb = proc.groovebox;
+            gb.clearPattern (0);
+            gb.toggleStep (0, 0, 0);
+            gb.setLock (0, 0, 0, true, 0.75f);
+            check (gb.hasLock (0, 0, 0) && gb.getLockValue (0, 0, 0) == 0.75f,
+                   "P-Lock stores its decay value");
+            gb.start();
+            // Advance directly (the processor would consume the queues
+            // during processBlock, so test the Groovebox queue itself).
+            gb.advance (512, 44100.0, 0.0);
+            check ((gb.consumeDrumMask() & 1u) != 0 && gb.consumeDecay (0) == 0.75f,
+                   "P-Lock decay override queued with the trigger");
+            gb.stop();
+        }
+    }
+
     // ---- Summary --------------------------------------------------------------------
     std::cout << "\n";
     if (failures == 0)

@@ -88,7 +88,9 @@ void DrumVoice::updateCache() noexcept
     cacheBursts = juce::jlimit (1, 4, (int) std::lround (readParam (params.bursts, 3.0f)));
     cacheSpreadSamples = (int) (readParam (params.spread, 12.0f) * 0.001 * sampleRate);
 
-    const float decay = juce::jmax (0.005f, readParam (params.decay, 0.3f));
+    const float decay = juce::jmax (0.005f, decayOverrideSeconds >= 0.0f
+                                                ? decayOverrideSeconds
+                                                : readParam (params.decay, 0.3f));
     cacheDecayCoeff = std::exp (-1.0 / ((double) decay * sampleRate));
     cacheNoiseDecayCoeff = std::exp (-1.0 / ((double) decay * 0.5 * sampleRate));
     cacheFmEnvCoeff = std::exp (-1.0 / ((double) juce::jmax (0.01f, decay * 0.3f) * sampleRate));
@@ -429,7 +431,7 @@ void DrumEngine::reset()
         p.store (0.0f);
 }
 
-void DrumEngine::pushTrigger (int track, float velocity)
+void DrumEngine::pushTrigger (int track, float velocity, float decaySeconds)
 {
     if (track < 0 || track >= numTracks)
         return;
@@ -437,7 +439,7 @@ void DrumEngine::pushTrigger (int track, float velocity)
     int start1, size1, start2, size2;
     triggerFifo.prepareToWrite (1, start1, size1, start2, size2);
     if (size1 > 0)
-        triggerEvents[(size_t) start1] = { track, velocity };
+        triggerEvents[(size_t) start1] = { track, velocity, decaySeconds };
     triggerFifo.finishedWrite (size1 > 0 ? 1 : 0);
 }
 
@@ -453,7 +455,7 @@ float DrumEngine::trackGain (int track, bool anySolo) const noexcept
     return 1.0f;
 }
 
-void DrumEngine::triggerTrackInternal (int track, float velocity)
+void DrumEngine::triggerTrackInternal (int track, float velocity, float decaySeconds)
 {
     if (track < 0 || track >= numTracks)
         return;
@@ -477,6 +479,7 @@ void DrumEngine::triggerTrackInternal (int track, float velocity)
     const bool sampleMode = t.source != nullptr && t.source->load() > 0.5f;
     const SampleData* smp = t.samplePtr.load();
     target->setSample (sampleMode && smp != nullptr ? smp : nullptr);
+    target->setDecayOverride (decaySeconds);
 
     target->trigger (velocity, triggerCounter++);
 }
@@ -513,7 +516,7 @@ void DrumEngine::renderBlock (juce::AudioBuffer<float>& buffer, const juce::Midi
         if (size1 > 0)
         {
             const auto e = triggerEvents[(size_t) start1];
-            triggerTrackInternal (e.track, e.velocity);
+            triggerTrackInternal (e.track, e.velocity, e.decaySeconds);
         }
         triggerFifo.finishedRead (size1 > 0 ? 1 : 0);
     }

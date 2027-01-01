@@ -41,7 +41,7 @@ void Korv8AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     if (const auto mask = groovebox.consumeDrumMask())
         for (int t = 0; t < Korv::Groovebox::numTracks; ++t)
             if (mask & (1u << t))
-                drumEngine.pushTrigger (t, 1.0f);
+                drumEngine.pushTrigger (t, 1.0f, groovebox.consumeDecay (t));
 
     if (const int note = groovebox.consumeSynthNote(); note >= 0)
     {
