@@ -2,6 +2,7 @@
 
 #include <JuceHeader.h>
 #include "DrumParams.h"
+#include "SampleData.h"
 
 namespace Korv::Drums
 {
@@ -48,6 +49,10 @@ public:
         const std::atomic<float>* fmAmount = nullptr;
         const std::atomic<float>* fmRatio = nullptr;
         const std::atomic<float>* waveform = nullptr;
+        // Sampler controls (sample playback mode).
+        const std::atomic<float>* sampPitch = nullptr;
+        const std::atomic<float>* sampLoop = nullptr;
+        const std::atomic<float>* sampReverse = nullptr;
     };
 
     DrumVoice() = default;
@@ -60,6 +65,15 @@ public:
     void stop() noexcept { active = false; }
     juce::uint32 getOrder() const noexcept { return order; }
 
+    /** Attaches (or detaches with nullptr) sample playback to this voice.
+        Called on the audio thread at trigger time. The engine keeps all
+        loaded samples alive, so the raw pointer is safe to use. */
+    void setSample (const SampleData* s) noexcept
+    {
+        sample = s;
+        samplePos = -1.0; // -1 = initialize position on next rendered sample
+    }
+
     /** Adds the voice output (panned, gained) into outL/outR. */
     void render (float* outL, float* outR, int numSamples, float trackGain);
 
@@ -68,6 +82,7 @@ public:
 
 private:
     float renderSample() noexcept;
+    float renderSamplePlay() noexcept;
     void updateCache() noexcept;
     float readParam (const std::atomic<float>* p, float fallback) const noexcept
     {
@@ -76,6 +91,12 @@ private:
 
     Kind kind = Kick;
     Params params;
+
+    // Sample playback (sampler mode): null = procedural synthesis.
+    // Raw pointer: the engine keeps every loaded sample alive, so this
+    // is safe on the audio thread without locking.
+    const SampleData* sample = nullptr;
+    double samplePos = -1.0;
 
     double sampleRate = 44100.0;
     double phase1 = 0.0, phase2 = 0.0;
@@ -102,6 +123,8 @@ private:
     float cacheNoiseDecayCoeff = 0.999f, cacheBurstDecayCoeff = 0.999f;
     float cacheAttackRate = 0.01f, cacheClickDecayCoeff = 0.99f;
     int cacheBursts = 3, cacheSpreadSamples = 500, cacheWaveform = 0;
+    float cacheSampStep = 1.0f;
+    int cacheSampLoop = 0, cacheSampReverse = 0;
 
     static constexpr double twoPi = juce::MathConstants<double>::twoPi;
 };
@@ -127,6 +150,25 @@ public:
     /** UI audition trigger (message thread): queued lock-free. */
     void pushTrigger (int track, float velocity);
 
+    /** Attaches a loaded sample to a track (message thread only).
+        The track still needs its Source parameter set to "Sample".
+        All loaded samples are kept alive for the engine's lifetime,
+        which makes the audio-thread raw pointer access lock-free. */
+    void setSample (int track, SampleDataPtr s)
+    {
+        if (track < 0 || track >= numTracks)
+            return;
+        sampleKeepAlive.push_back (s); // never freed while the engine lives
+        currentSamples[(size_t) track] = s;
+        tracks[(size_t) track].samplePtr.store (s != nullptr ? s.get() : nullptr);
+    }
+
+    /** Message-thread access for the UI (sample name etc.). */
+    SampleDataPtr getSample (int track) const
+    {
+        return (track >= 0 && track < numTracks) ? currentSamples[(size_t) track] : nullptr;
+    }
+
     float getTrackPeak (int track) const noexcept
     {
         return (track >= 0 && track < numTracks) ? trackPeaks[(size_t) track].load() : 0.0f;
@@ -148,12 +190,20 @@ private:
     {
         DrumVoice::Kind kind;
         std::array<DrumVoice, voicesPerTrack> voices;
+        DrumVoice::Params params;
         const std::atomic<float>* volume = nullptr;
         const std::atomic<float>* pan = nullptr;
         const std::atomic<float>* mute = nullptr;
         const std::atomic<float>* solo = nullptr;
+        const std::atomic<float>* source = nullptr; // 0 = synth, 1 = sample
+        std::atomic<const SampleData*> samplePtr { nullptr };
     };
     std::array<Track, numTracks> tracks;
+
+    // Message-thread only: keeps every loaded sample alive and tracks
+    // the current one per track for the UI.
+    std::vector<SampleDataPtr> sampleKeepAlive;
+    std::array<SampleDataPtr, numTracks> currentSamples;
 
     std::array<std::atomic<float>, numTracks> trackPeaks;
     juce::uint32 triggerCounter = 0;

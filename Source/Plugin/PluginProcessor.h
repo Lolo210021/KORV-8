@@ -61,6 +61,23 @@ public:
     /** Transport + pattern state for the sequencer UI (generates no sound). */
     Korv::Groovebox groovebox;
 
+    /** Loads a WAV file into a drum track's sampler (message thread only:
+        file decoding never happens in the audio callback). */
+    bool loadSampleIntoTrack (int track, const juce::File& file,
+                              juce::String& errorMessage);
+
+    /** Currently loaded sample of a track (message thread, for the UI). */
+    Korv::Drums::SampleDataPtr getTrackSample (int track) const
+    {
+        return drumEngine.getSample (track);
+    }
+
+    /** Remembered sample file paths, for state serialization. */
+    const juce::String& getSamplePath (int track) const
+    {
+        return samplePaths[(size_t) track];
+    }
+
     /** Current buffer size in samples (for the status bar). */
     int getBlockSize() const { return blockSize.load(); }
 
@@ -75,6 +92,7 @@ private:
     std::atomic<bool> hostPlaying { false };
     std::atomic<int> blockSize { 512 };
     std::atomic<double> sampleRateHz { 44100.0 }; // set in prepareToPlay
+    std::array<juce::String, Korv::Drums::numTracks> samplePaths;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Korv8AudioProcessor)
 };

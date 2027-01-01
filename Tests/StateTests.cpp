@@ -1204,6 +1204,81 @@ int main()
         }
     }
 
+    // ---- 19. Sampler ------------------------------------------------------------
+    std::cout << "\n-- Sampler\n";
+    {
+        // Create a test WAV (1 s, 440 Hz sine, mono 44.1 kHz, 16-bit).
+        const auto wavFile = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                 .getChildFile ("korv_test_sine.wav");
+        {
+            juce::WavAudioFormat format;
+            juce::AudioBuffer<float> buffer (1, 44100);
+            for (int i = 0; i < 44100; ++i)
+                buffer.setSample (0, i, 0.8f * std::sin (juce::MathConstants<float>::twoPi
+                                                         * 440.0f * (float) i / 44100.0f));
+            std::unique_ptr<juce::AudioFormatWriter> writer (format.createWriterFor (
+                new juce::FileOutputStream (wavFile), 44100.0, 1, 16, {}, 0));
+            check (writer != nullptr, "test WAV created");
+            if (writer != nullptr)
+                writer->writeFromAudioSampleBuffer (buffer, 0, 44100);
+        }
+
+        Korv8AudioProcessor proc;
+        proc.prepareToPlay (44100.0, 512);
+        juce::String error;
+        check (proc.loadSampleIntoTrack (0, wavFile, error), "sample loads into kick track");
+        check (proc.getTrackSample (0) != nullptr, "track sample available");
+
+        // Missing file reports an error.
+        {
+            juce::String err;
+            check (! proc.loadSampleIntoTrack (0, juce::File ("/nonexistent/nope.wav"), err)
+                       && err.isNotEmpty(),
+                   "missing sample file reports an error");
+        }
+
+        auto playTrack = [&] (float source, float pitch)
+        {
+            setParamValue (proc, Korv::Drums::parameterId (0, "source"), source);
+            setParamValue (proc, Korv::Drums::parameterId (0, "sampPitch"), pitch);
+            setParamValue (proc, Korv::Drums::parameterId (0, "sampLoop"), 0.0f);
+            setParamValue (proc, Korv::Drums::parameterId (0, "sampReverse"), 0.0f);
+            proc.triggerDrum (0, 1.0f);
+            juce::AudioBuffer<float> buf (2, 512);
+            juce::MidiBuffer empty;
+            float peak = 0.0f;
+            for (int b = 0; b < 20; ++b)
+            {
+                buf.clear();
+                proc.processBlock (buf, empty);
+                peak = juce::jmax (peak, bufferPeak (buf));
+            }
+            return peak;
+        };
+
+        // Sample source plays audible audio.
+        const float samplePeak = playTrack (1.0f, 0.0f);
+        check (samplePeak > 0.005f, "sample playback is audible (peak "
+                                    + juce::String (samplePeak, 3) + ")");
+
+        // Switching back to synth source still plays the procedural kick.
+        const float synthPeak = playTrack (0.0f, 0.0f);
+        check (synthPeak > 0.005f, "synth source still works after loading a sample");
+
+        // State round-trip restores the sample reference.
+        {
+            juce::MemoryBlock state;
+            proc.getStateInformation (state);
+            Korv8AudioProcessor proc2;
+            proc2.setStateInformation (state.getData(), (int) state.getSize());
+            check (proc2.getTrackSample (0) != nullptr, "state round-trip reloads the sample");
+            check (proc2.getSamplePath (0) == wavFile.getFullPathName(),
+                   "sample path restored");
+        }
+
+        wavFile.deleteFile();
+    }
+
     // ---- Summary --------------------------------------------------------------------
     std::cout << "\n";
     if (failures == 0)

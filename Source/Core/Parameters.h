@@ -147,7 +147,7 @@ inline const juce::StringArray& allPatchParameterIds()
     v6: adds the drum engine parameters (per-track volume/pan/mute/solo +
         synthesis params, IDs "drum.<track>.<param>"). Optional children;
         older states load unchanged. */
-constexpr int currentStateVersion = 7;
+constexpr int currentStateVersion = 8;
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 

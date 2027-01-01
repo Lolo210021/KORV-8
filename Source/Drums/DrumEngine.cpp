@@ -68,6 +68,7 @@ void DrumVoice::trigger (float newVelocity, juce::uint32 newOrder)
     burstSamplesRemaining = 0;
     done = false;
     active = true;
+    samplePos = -1.0;
     filter.reset();
 }
 
@@ -104,10 +105,24 @@ void DrumVoice::updateCache() noexcept
     panR = std::sin (angle);
 
     filter.setCutoffFrequency (juce::jlimit (40.0f, (float) sampleRate * 0.45f, cacheTone));
+
+    // Sampler: playback step ratio (file rate -> engine rate, plus pitch),
+    // loop mode and direction.
+    if (sample != nullptr)
+    {
+        const float pitch = readParam (params.sampPitch, 0.0f);
+        cacheSampStep = (float) (sample->sampleRate / sampleRate)
+                        * std::exp2 ((double) pitch / 12.0);
+        cacheSampLoop = readParam (params.sampLoop, 0.0f) > 0.5f ? 1 : 0;
+        cacheSampReverse = readParam (params.sampReverse, 0.0f) > 0.5f ? 1 : 0;
+    }
 }
 
 float DrumVoice::renderSample() noexcept
 {
+    if (sample != nullptr)
+        return renderSamplePlay();
+
     switch (kind)
     {
         case Kick:
@@ -259,6 +274,57 @@ float DrumVoice::renderSample() noexcept
     }
 }
 
+/** Sample playback: linear-interpolated reading with pitch, loop and
+    reverse. Stereo files are downmixed to mono (panning is applied by
+    render()). One-shot mode ends at the sample boundary with the amp
+    envelope; loop mode sustains after the attack until stolen/stopped. */
+float DrumVoice::renderSamplePlay() noexcept
+{
+    const int frames = sample->numFrames;
+    if (frames <= 0)
+    {
+        done = true;
+        return 0.0f;
+    }
+
+    if (! attackDone) { env += cacheAttackRate; if (env >= 1.0f) { env = 1.0f; attackDone = true; } }
+    else if (! cacheSampLoop) env *= cacheDecayCoeff;
+
+    if (samplePos < 0.0) // first rendered sample of this trigger
+        samplePos = cacheSampReverse ? (double) (frames - 1) : 0.0;
+
+    const int dir = cacheSampReverse ? -1 : 1;
+    const int i0 = juce::jlimit (0, frames - 1, (int) samplePos);
+    const int i1 = juce::jlimit (0, frames - 1, i0 + dir);
+    const float frac = (float) (samplePos - (double) i0);
+
+    const int ch = sample->buffer.getNumChannels();
+    const float* d0 = sample->buffer.getReadPointer (0);
+    const float* d1 = ch > 1 ? sample->buffer.getReadPointer (1) : d0;
+
+    float s = d0[i0] + (d0[i1] - d0[i0]) * frac;
+    if (ch > 1)
+    {
+        const float sR = d1[i0] + (d1[i1] - d1[i0]) * frac;
+        s = 0.5f * (s + sR); // stereo downmix
+    }
+
+    samplePos += (double) cacheSampStep * (double) dir;
+
+    if (cacheSampLoop)
+    {
+        if (samplePos >= (double) frames) samplePos -= (double) frames;
+        if (samplePos < 0.0) samplePos += (double) frames;
+    }
+    else
+    {
+        if (attackDone && env < 0.0001f) done = true;
+        if (samplePos >= (double) frames || samplePos < 0.0) done = true;
+    }
+
+    return s * env;
+}
+
 void DrumVoice::render (float* outL, float* outR, int numSamples, float trackGain)
 {
     if (! active)
@@ -303,10 +369,14 @@ DrumEngine::DrumEngine (juce::AudioProcessorValueTreeState& p)
         track.pan = parameters.getRawParameterValue (parameterId (t, "pan"));
         track.mute = parameters.getRawParameterValue (parameterId (t, "mute"));
         track.solo = parameters.getRawParameterValue (parameterId (t, "solo"));
+        track.source = parameters.getRawParameterValue (parameterId (t, "source"));
 
         DrumVoice::Params vp;
         vp.volume = track.volume;
         vp.pan = track.pan;
+        vp.sampPitch = parameters.getRawParameterValue (parameterId (t, "sampPitch"));
+        vp.sampLoop = parameters.getRawParameterValue (parameterId (t, "sampLoop"));
+        vp.sampReverse = parameters.getRawParameterValue (parameterId (t, "sampReverse"));
 
         // Bind each synth param ref by key.
         for (int i = 0; i < def.numSynthParams; ++i)
@@ -331,6 +401,7 @@ DrumEngine::DrumEngine (juce::AudioProcessorValueTreeState& p)
             else if (key == "waveform") vp.waveform = raw;
         }
 
+        track.params = vp;
         for (auto& voice : track.voices)
             voice.configure (track.kind, vp);
     }
@@ -400,6 +471,12 @@ void DrumEngine::triggerTrackInternal (int track, float velocity)
             if (v.getOrder() < target->getOrder())
                 target = &v;
     }
+
+    // Sampler mode: attach the track's sample (if loaded) to the voice;
+    // otherwise detach so the procedural synthesis renders.
+    const bool sampleMode = t.source != nullptr && t.source->load() > 0.5f;
+    const SampleData* smp = t.samplePtr.load();
+    target->setSample (sampleMode && smp != nullptr ? smp : nullptr);
 
     target->trigger (velocity, triggerCounter++);
 }

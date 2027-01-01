@@ -18,7 +18,7 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
 
     // ---- Top bar (design system v0.7.0) --------------------------------------
     subtitleLabel.setText (juce::String ("HYBRID GROOVEBOX  ") + Korv::Theme::middot()
-                               + "  v0.9.0", juce::dontSendNotification);
+                               + "  v0.10.0", juce::dontSendNotification);
     subtitleLabel.setFont (Korv::Theme::uiFont (11.0f));
     subtitleLabel.setColour (juce::Label::textColourId, textSecondary);
     addAndMakeVisible (subtitleLabel);
@@ -260,6 +260,28 @@ Korv8AudioProcessorEditor::Korv8AudioProcessorEditor (Korv8AudioProcessor& p)
     drumPage.addAndMakeVisible (drumPanKnob);
     styleLabel (drumVolumeLabel, "VOLUME", drumPage);
     styleLabel (drumPanLabel, "PAN", drumPage);
+
+    // ---- Sampler controls (source selection + WAV loading) ---------------------
+    for (const auto* label : { "SYNTH", "SAMPLE" })
+    {
+        auto* b = drumSourceButtons.add (new PixelButton (label));
+        b->onClick = [this, label]
+        {
+            if (auto* param = processor.parameters.getParameter (
+                    Korv::Drums::parameterId (selectedDrumTrack, "source")))
+                param->setValueNotifyingHost (label == "SAMPLE" ? 1.0f : 0.0f);
+        };
+        drumPage.addAndMakeVisible (b);
+    }
+
+    loadSampleButton.onClick = [this] { chooseSampleFile(); };
+    drumPage.addAndMakeVisible (loadSampleButton);
+    drumPage.addAndMakeVisible (sampleDisplay);
+
+    drumSampPitchKnob.setName ("Pitch");
+    drumSampPitchKnob.setDefaultValue (0.0);
+    drumPage.addAndMakeVisible (drumSampPitchKnob);
+    styleLabel (drumSampPitchLabel, "PITCH", drumPage);
 
     for (size_t i = 0; i < synthKnobs.size(); ++i)
     {
@@ -568,6 +590,47 @@ void Korv8AudioProcessorEditor::bindDrumTrack (int track)
         processor.parameters, Korv::Drums::parameterId (track, "mute"), drumMuteButton);
     drumSoloAttachment = std::make_unique<ButtonAttachment> (
         processor.parameters, Korv::Drums::parameterId (track, "solo"), drumSoloButton);
+
+    // ---- Sampler controls for the selected track --------------------------------
+    drumSampPitchAttachment = std::make_unique<SliderAttachment> (
+        processor.parameters, Korv::Drums::parameterId (track, "sampPitch"), drumSampPitchKnob);
+    updateSampleDisplay();
+}
+
+void Korv8AudioProcessorEditor::chooseSampleFile()
+{
+    juce::FileChooser chooser ("Load sample into track",
+                               juce::File::getSpecialLocation (juce::File::userMusicDirectory),
+                               "*.wav");
+    chooser.launchAsync (juce::FileBrowserComponent::openMode
+                             | juce::FileBrowserComponent::canSelectFiles,
+                         [this] (const juce::FileChooser& c)
+                         {
+                             const auto file = c.getResult();
+                             if (! file.existsAsFile())
+                                 return;
+
+                             juce::String error;
+                             if (! processor.loadSampleIntoTrack (selectedDrumTrack, file, error))
+                                 showMessage ("Load sample", error);
+                             updateSampleDisplay();
+                         });
+}
+
+void Korv8AudioProcessorEditor::updateSampleDisplay()
+{
+    if (auto smp = processor.getTrackSample (selectedDrumTrack))
+    {
+        sampleDisplay.setMainText (smp->name, 2);
+        sampleDisplay.setSubText (juce::String (smp->numFrames) + " FRAMES  "
+                                      + Korv::Theme::middot() + "  "
+                                      + juce::String ((int) smp->sampleRate) + " HZ");
+    }
+    else
+    {
+        sampleDisplay.setMainText ("NO SAMPLE", 2);
+        sampleDisplay.setSubText ("PRESS LOAD TO IMPORT A WAV");
+    }
 }
 
 //==============================================================================
@@ -706,7 +769,22 @@ void Korv8AudioProcessorEditor::timerCallback()
 
     // Drum page feedback (real per-track measured peak).
     if (drumPage.isVisible())
+    {
         drumTrackMeter.setLevel (processor.getDrumPeak (selectedDrumTrack));
+
+        // Source buttons (SYNTH / SAMPLE) follow the parameter, including
+        // DAW automation and preset loads.
+        if (auto* param = processor.parameters.getParameter (
+                Korv::Drums::parameterId (selectedDrumTrack, "source")))
+        {
+            const int index = (int) std::round (param->getValue()); // 2 choices
+            if (drumSourceButtons.size() == 2)
+            {
+                drumSourceButtons[0]->setToggleState (index == 0, juce::dontSendNotification);
+                drumSourceButtons[1]->setToggleState (index == 1, juce::dontSendNotification);
+            }
+        }
+    }
 
     // Bottom bar: voice count, per-track activity LEDs, status line.
     voiceDisplay.setMainText (juce::String (voices) + "/16", 2);
@@ -913,6 +991,24 @@ void Korv8AudioProcessorEditor::resized()
             auto btnRow = lp.removeFromTop (34);
             drumMuteButton.setBounds (btnRow.removeFromLeft (btnRow.getWidth() / 2).reduced (2, 0));
             drumSoloButton.setBounds (btnRow.reduced (2, 0));
+
+            // ---- Sampler section ------------------------------------------------
+            lp.removeFromTop (10);
+            auto srcRow = lp.removeFromTop (26);
+            const int srcW = srcRow.getWidth() / 2;
+            for (auto* b : drumSourceButtons)
+                b->setBounds (srcRow.removeFromLeft (srcW).reduced (2, 0));
+            lp.removeFromTop (8);
+
+            auto loadRow = lp.removeFromTop (40);
+            loadSampleButton.setBounds (loadRow.removeFromLeft (90).reduced (2, 2));
+            loadRow.removeFromLeft (8);
+            sampleDisplay.setBounds (loadRow);
+            lp.removeFromTop (8);
+
+            auto pitchCell = lp.removeFromTop (110);
+            drumSampPitchLabel.setBounds (pitchCell.removeFromTop (14));
+            drumSampPitchKnob.setBounds (pitchCell.reduced (2, 1));
         }
 
         // Right panel: up to 7 synth parameter knobs in 2 rows (4 + 3).

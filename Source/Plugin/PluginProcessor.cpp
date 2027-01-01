@@ -97,6 +97,24 @@ juce::AudioProcessorEditor* Korv8AudioProcessor::createEditor()
     return new Korv8AudioProcessorEditor (*this);
 }
 
+bool Korv8AudioProcessor::loadSampleIntoTrack (int track, const juce::File& file,
+                                               juce::String& errorMessage)
+{
+    if (track < 0 || track >= Korv::Drums::numTracks)
+    {
+        errorMessage = "Invalid drum track.";
+        return false;
+    }
+
+    auto data = Korv::Drums::loadSampleFromFile (file, errorMessage);
+    if (data == nullptr)
+        return false;
+
+    drumEngine.setSample (track, std::move (data));
+    samplePaths[(size_t) track] = file.getFullPathName();
+    return true;
+}
+
 //==============================================================================
 // State serialization.
 //
@@ -122,6 +140,20 @@ void Korv8AudioProcessor::getStateInformation (juce::MemoryBlock& destData)
     xml->setAttribute ("preset", presetManager.getCurrentPresetName());
     xml->setAttribute ("presetCategory", presetManager.getCurrentCategory());
     xml->addChildElement (parameters.copyState().createXml().release());
+
+    // Sample references (state version 8): file paths per track, so a
+    // project reopens with its samples (missing files are reported by
+    // the UI when loading fails).
+    auto* samplesXml = xml->createNewChildElement ("SAMPLES");
+    for (int t = 0; t < Korv::Drums::numTracks; ++t)
+    {
+        if (samplePaths[(size_t) t].isNotEmpty())
+        {
+            auto* trackXml = samplesXml->createNewChildElement ("TRACK");
+            trackXml->setAttribute ("index", t);
+            trackXml->setAttribute ("path", samplePaths[(size_t) t]);
+        }
+    }
 
     destData.reset();
     juce::MemoryOutputStream stream (destData, false);
@@ -167,6 +199,16 @@ void Korv8AudioProcessor::setStateInformation (const void* data, int sizeInBytes
     // (per-track mixer + synthesis). Older states load unchanged.
     if (version < 6)
         DBG ("KORV-8: migrating state version " << version << " to version 6");
+    // Version 6 -> 7 (multi-oscillator): adds osc1Tune/osc1Fine and the
+    // osc2/osc3 wave/tune/fine/level parameters. Defaults keep old
+    // patches bit-identical (osc 2/3 level = 0).
+    if (version < 7)
+        DBG ("KORV-8: migrating state version " << version << " to version 7");
+    // Version 7 -> 8 (sampler): adds per-track source/sampPitch/sampLoop/
+    // sampReverse parameters (default: synth source) and the optional
+    // SAMPLES subtree with sample file paths.
+    if (version < 8)
+        DBG ("KORV-8: migrating state version " << version << " to version 8");
     // Future migrations go here, e.g.:
     //     if (version < 7) { ...upgrade a version-6 tree to version 7... }
     // ----------------------------------------------------------------------
@@ -180,6 +222,33 @@ void Korv8AudioProcessor::setStateInformation (const void* data, int sizeInBytes
     presetManager.setCurrentCategory (xml->getStringAttribute ("presetCategory", "Bass"));
 
     parameters.replaceState (juce::ValueTree::fromXml (*stateXml));
+
+    // Reload sample references (message thread: file decoding is safe
+    // here, never in the audio callback). Missing files are skipped;
+    // the track keeps its previous sample.
+    if (auto* samplesXml = xml->getChildByName ("SAMPLES"))
+    {
+        for (int i = 0; i < samplesXml->getNumChildElements(); ++i)
+        {
+            const auto* trackXml = samplesXml->getChildElement (i);
+            if (! trackXml->hasTagName ("TRACK"))
+                continue;
+            const int track = trackXml->getIntAttribute ("index", -1);
+            const auto path = trackXml->getStringAttribute ("path");
+            if (track < 0 || track >= Korv::Drums::numTracks || path.isEmpty())
+                continue;
+
+            const juce::File file (path);
+            if (! file.existsAsFile())
+            {
+                DBG ("KORV-8: missing sample file " << path);
+                continue;
+            }
+
+            juce::String error;
+            loadSampleIntoTrack (track, file, error);
+        }
+    }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

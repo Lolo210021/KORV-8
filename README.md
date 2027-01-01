@@ -8,12 +8,13 @@ dub, industrial and experimental electronic music: a hybrid synthesizer
 a hardware-inspired step sequencer with parameter locks, a modulation matrix,
 a professional effects architecture, and a complete preset/project system.
 
-**Current status: v0.8.0 — 3-oscillator bank (wave/tune/fine/level per
-oscillator) & 51 factory presets, on the v0.7.0 pixel-art hardware
-layout (16-step sequencer always at the bottom).**
+**Current status: v0.10.0 — sampler engine (WAV import, pitch/loop/
+reverse per track) on top of the v0.9.0 working step sequencer and the
+v0.8.0 pixel-art hardware layout.**
 See [docs/CHANGELOG.md](docs/CHANGELOG.md) for what is implemented and tested,
 and [docs/Phase0-AUDIT.md](docs/Phase0-AUDIT.md) for the initial audit.
 Website captures: [docs/screenshots/](docs/screenshots/).
+Factory samples: [Assets/FactorySamples/](Assets/FactorySamples/).
 
 ## Implemented so far
 

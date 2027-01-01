@@ -160,6 +160,22 @@ inline void appendDrumParameters (std::vector<std::unique_ptr<juce::RangedAudioP
         params.push_back (std::make_unique<AudioParameterBool> (
             ParameterID { prefix + "solo", 6 }, juce::String (def.name) + " Solo", false));
 
+        // ---- Sampler controls (state version 8) --------------------------------
+        // Source selection: 0 = procedural synthesis, 1 = sample playback.
+        params.push_back (std::make_unique<AudioParameterChoice> (
+            ParameterID { prefix + "source", 8 }, juce::String (def.name) + " Source",
+            juce::StringArray { "Synth", "Sample" }, 0));
+        params.push_back (std::make_unique<AudioParameterFloat> (
+            ParameterID { prefix + "sampPitch", 8 }, juce::String (def.name) + " Sample Pitch",
+            NormalisableRange<float> (-24.0f, 24.0f, 0.01f), 0.0f,
+            AudioParameterFloatAttributes().withLabel ("st")));
+        params.push_back (std::make_unique<AudioParameterChoice> (
+            ParameterID { prefix + "sampLoop", 8 }, juce::String (def.name) + " Sample Mode",
+            juce::StringArray { "One-Shot", "Loop" }, 0));
+        params.push_back (std::make_unique<AudioParameterChoice> (
+            ParameterID { prefix + "sampReverse", 8 }, juce::String (def.name) + " Sample Direction",
+            juce::StringArray { "Forward", "Reverse" }, 0));
+
         // Synthesis parameters.
         for (int i = 0; i < def.numSynthParams; ++i)
         {

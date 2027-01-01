@@ -54,6 +54,8 @@ private:
 
     // ---- Drum page helpers ------------------------------------------------------
     void bindDrumTrack (int track);
+    void chooseSampleFile();
+    void updateSampleDisplay();
 
     // ---- Synth oscillator bank helpers --------------------------------------------
     void bindOscillator (int osc);
@@ -224,6 +226,11 @@ private:
         juce::StringArray { "KICK", "SNARE", "CLAP", "HAT-C", "HAT-O", "PERC-A", "PERC-B", "FLEX" } };
     PixelButton triggerButton { "TRIGGER" };
     PixelButton drumMuteButton { "MUTE" }, drumSoloButton { "SOLO" };
+    PixelButton loadSampleButton { "LOAD" };
+    juce::OwnedArray<PixelButton> drumSourceButtons; // SYNTH / SAMPLE
+    PixelDisplay sampleDisplay;
+    PixelKnob drumSampPitchKnob;
+    juce::Label drumSampPitchLabel;
     PixelKnob drumVolumeKnob, drumPanKnob;
     juce::Label drumVolumeLabel, drumPanLabel;
     PixelMeter drumTrackMeter { false, 24 };
@@ -236,6 +243,7 @@ private:
     std::array<std::unique_ptr<SliderAttachment>, Korv::Drums::maxSynthParamsPerTrack> synthAttachments;
     std::unique_ptr<SliderAttachment> drumVolumeAttachment, drumPanAttachment;
     std::unique_ptr<ButtonAttachment> drumMuteAttachment, drumSoloAttachment;
+    std::unique_ptr<SliderAttachment> drumSampPitchAttachment;
 
     // ---- SEQUENCER strip (always visible at the bottom, 16 steps) -------------------
     juce::Component seqPage;

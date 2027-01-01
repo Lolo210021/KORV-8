@@ -1,5 +1,35 @@
 # KORV-8 — Changelog
 
+## [0.10.0] — Sampler engine: WAV import & sample playback (2027-01-06)
+
+Each of the 8 drum tracks can now play samples instead of (or as an
+alternative to) its procedural synthesis. **198 automated checks
+passing**; AU re-validated.
+
+### Added
+- **Sampler engine** (`Source/Drums/SampleData.h` + DrumVoice sample
+  mode): WAV decoding on the message thread only (never in the audio
+  callback), linear-interpolated playback with resampling from any
+  common file sample rate, pitch (±24 st), one-shot/loop modes and
+  reverse playback. Stereo files are downmixed; track pan applies.
+- **Per-track source selection**: SYNTH / SAMPLE buttons on the DRUMS
+  page, plus LOAD (WAV file chooser), sample name/frame readout and a
+  sample pitch knob. 32 new parameters (state v8): per-track `source`,
+  `sampPitch`, `sampLoop`, `sampReverse`.
+- **RT-safe sample sharing**: loaded samples are kept alive by the
+  engine; the audio thread uses raw pointers with atomic loads — no
+  locking, no allocation, no file I/O in the callback.
+- **State v8**: sample file paths serialize in a SAMPLES subtree and
+  reload on project open; missing files are skipped with a debug note.
+- **Factory sample assets** (`Assets/FactorySamples/`): kick, snare and
+  hat WAVs synthesized for KORV-8 (no third-party copyrighted material).
+  Users can import their own freely-licensed (e.g. CC0) WAVs via LOAD.
+
+### Verified
+- WAV load, missing-file error reporting, audible sample playback
+  (peak 0.464), synth source still works after loading a sample, and
+  full state round-trip restoring the sample and its path.
+
 ## [0.9.0] — Working step sequencer: drums + synth bassline (2027-01-05)
 
 The sequencer now actually makes sound. **190 automated checks passing**;
